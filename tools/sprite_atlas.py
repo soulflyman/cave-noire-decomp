@@ -2,8 +2,13 @@
 """Build an image-indexed sprite glossary for the wiki: scans every savestate under
 scratch/states/ for each known raw terrain ID, item type ID, and monster (type, class)
 pair, crops the actual in-game graphic for the first occurrence found, and writes it to
-wiki/assets/sprites/<category>/<id>.png (or .gif for a 2-frame animated monster/player
-sprite), plus a generated wiki/Sprite-Glossary.md table.
+<wiki repo>/assets/sprites/<category>/<id>.png (or .gif for a 2-frame animated monster/
+player sprite), plus a generated <wiki repo>/Sprite-Glossary.md table.
+
+The wiki lives in a separate sibling git repo (the GitHub wiki, cloned next to this
+project - see CLAUDE.md), not inside this repo - see WIKI_ROOT below. After running this,
+cd into that repo and commit+push it yourself (or ask for that explicitly); this script
+only writes files, it doesn't touch git.
 
 Why scrape screenshots instead of decoding ROM graphics data directly: the room's raw
 terrain byte is NOT the background tilemap ID (confirmed in a prior session - reading
@@ -30,8 +35,9 @@ from tile_grid import read_viewport_grid, OAM_BASE  # noqa: E402
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ROM = PROJECT_ROOT / "rom" / "Cave Noire (Japan).gb"
 STATES_DIR = PROJECT_ROOT / "scratch" / "states"
-ASSETS_DIR = PROJECT_ROOT / "wiki" / "assets" / "sprites"
-GLOSSARY_PATH = PROJECT_ROOT / "wiki" / "Sprite-Glossary.md"
+WIKI_ROOT = PROJECT_ROOT.parent / "cave-noire-decomp.wiki"
+ASSETS_DIR = WIKI_ROOT / "assets" / "sprites"
+GLOSSARY_PATH = WIKI_ROOT / "Sprite-Glossary.md"
 
 SCALE = 4  # upscale factor for the cropped 16x16 cell images, so they're visible in a table
 
@@ -54,7 +60,7 @@ TERRAIN_NAMES = {
     0x16: ("Candidate Bridge", "Unconfirmed - unreachable without crossing lava first"),
     0x17: ("Candidate Bridge", "Unconfirmed - unreachable without crossing lava first"),
     0x22: ("Fairy Cage", "Confirmed live (visual match + Fairy-quest HUD)"),
-    0x11: ("Harmless floor variant (near stairs)", "Confirmed walkable, no effect"),
+    0x11: ("Dungeon exit (Door)", "Confirmed (user-reported, corroborated via quest-progress check)"),
     0x24: ("Harmless floor variant (room border)", "Confirmed walkable, no effect"),
     0x0f: ("Harmless floor variant", "Confirmed walkable, no effect"),
     0x18: ("Pillar cap (decoration)", "Unconfirmed walkability"),
@@ -279,7 +285,7 @@ def render_assets(terrain_hits, item_hits, monster_hits):
 
 
 def rel(path: Path) -> str:
-    return path.relative_to(PROJECT_ROOT / "wiki").as_posix()
+    return path.relative_to(WIKI_ROOT).as_posix()
 
 
 def format_bg_tiles(tiles_and_mode):
