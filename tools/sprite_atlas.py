@@ -193,9 +193,16 @@ def crop_oam_monster(memory, img, type_id, class_id, scale=SCALE):
 
 def build_index():
     """Scans every savestate once, returns dicts mapping raw ID -> (state_path, row, col)
-    for terrain/items, and (type, class) -> state_path for monsters - first sighting wins."""
+    for terrain/items, and (type, class) -> state_path for monsters - first sighting wins.
+
+    Item sightings prefer an *exposed* cell (chest already opened, or a plain floor drop)
+    over a still-closed chest, since a closed chest renders as the chest graphic, not the
+    item's own icon (see tile_grid.py's module docstring on the $d500 overlay bit) - a
+    closed-chest sighting is only used as a fallback if that item type was never seen
+    exposed anywhere, and is flagged as such in item_hits so the glossary can say so."""
     terrain_hits = {}
-    item_hits = {}
+    item_hits_open = {}
+    item_hits_closed = {}
     monster_hits = {}
 
     state_paths = sorted(STATES_DIR.glob("*.state")) + sorted(STATES_DIR.glob("autowalker/*.state"))
@@ -220,7 +227,10 @@ def build_index():
         for r, row_cells in enumerate(grid):
             for c, cell in enumerate(row_cells):
                 if cell.is_item:
-                    item_hits.setdefault(cell.item_type, (state_path, r, c))
+                    if cell.closed_chest:
+                        item_hits_closed.setdefault(cell.item_type, (state_path, r, c))
+                    else:
+                        item_hits_open.setdefault(cell.item_type, (state_path, r, c))
                 else:
                     terrain_hits.setdefault(cell.raw, (state_path, r, c))
 
@@ -233,6 +243,14 @@ def build_index():
             monster_hits.setdefault((mtype, cls), state_path)
 
     pyboy.stop()
+
+    item_hits = {}
+    for item_type, loc in item_hits_open.items():
+        item_hits[item_type] = (*loc, False)
+    for item_type, loc in item_hits_closed.items():
+        if item_type not in item_hits:
+            item_hits[item_type] = (*loc, True)
+
     return terrain_hits, item_hits, monster_hits
 
 
@@ -260,7 +278,7 @@ def render_assets(terrain_hits, item_hits, monster_hits):
 
     item_files = {}
     item_tiles = {}
-    for item_type, (state_path, row, col) in sorted(item_hits.items()):
+    for item_type, (state_path, row, col, _closed) in sorted(item_hits.items()):
         load(state_path)
         img = pyboy.screen.image.convert("RGB")
         out = ASSETS_DIR / "items" / f"{item_type:02x}.png"
@@ -377,7 +395,12 @@ def write_glossary(
     lines.append(
         "Item/chest floor icons are background tiles too (the `$d500` overlay system "
         "swaps tilemap entries, see [Dungeon Mechanics](Dungeon-Mechanics)), so the same "
-        "BG-tile ground truth applies here as for terrain above."
+        "BG-tile ground truth applies here as for terrain above. The scanner prefers an "
+        "*exposed* sighting (chest already opened, or a plain floor drop) over a "
+        "still-closed chest, since a closed chest renders as the chest graphic, not the "
+        "item's own icon - a row marked \"still a closed chest\" below means no exposed "
+        "sighting of that item type exists in any scanned savestate yet, so the crop shows "
+        "the chest, not the item."
     )
     lines.append("")
     lines.append("| Image | Type ID | BG tiles | Identified as | Confidence | Source |")
@@ -385,8 +408,10 @@ def write_glossary(
     for item_type in sorted(item_hits):
         if item_type not in item_files:
             continue
-        state_path, row, col = item_hits[item_type]
+        state_path, row, col, closed = item_hits[item_type]
         name, conf = ITEM_NAMES.get(item_type, ("Unknown", "Unidentified"))
+        if closed:
+            conf = f"{conf} - **still a closed chest, not the item's own icon**"
         img_rel = rel(item_files[item_type])
         src = state_path.relative_to(PROJECT_ROOT).as_posix()
         tiles_desc = format_bg_tiles(item_tiles[item_type])
