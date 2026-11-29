@@ -85,7 +85,7 @@ ITEM_NAMES = {
     0x02: ("Cure Poison (Dokukeshi)", "Confirmed"),
     0x03: ("Fire (Faiyaa)", "Confirmed"),
     0x04: ("Scans for raw tile $09 (wall)", "Candidate unclear"),
-    0x05: ("Scan state 8 (possibly Ganseki)", "Candidate: Ganseki"),
+    0x05: ("Scan state 8 (possibly Ganseki) - ground icon is a generic unidentified scroll", "Candidate: Ganseki; icon doesn't reveal the real item (user-reported)"),
     0x06: ("Temporary Attack buff", "Confirmed (likely Kougeki)"),
     0x07: ("Orb", "Confirmed"),
     0x08: ("Lucky-scaled buff", "Candidate: Mamori/Lucky, not told apart"),
@@ -400,7 +400,10 @@ def write_glossary(
         "still-closed chest, since a closed chest renders as the chest graphic, not the "
         "item's own icon - a row marked \"still a closed chest\" below means no exposed "
         "sighting of that item type exists in any scanned savestate yet, so the crop shows "
-        "the chest, not the item."
+        "the chest, not the item. Separately, some item types (confirmed for `$05`) use a "
+        "generic \"unidentified scroll\" ground icon shared by several different effects - "
+        "see [Item System](Item-System) \"A generic 'unidentified scroll' ground icon\" - "
+        "so even an exposed crop isn't always the item's own unique art."
     )
     lines.append("")
     lines.append("| Image | Type ID | BG tiles | Identified as | Confidence | Source |")
