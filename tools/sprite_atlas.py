@@ -68,7 +68,7 @@ TERRAIN_NAMES = {
     0x15: ("Part of the lava-crossing bridge (role vs. $16 not yet pinned down)", "User-reported"),
     0x19: ("Lava field (same texture as $1b)", "Plausible, untested individually"),
     0x1a: ("Lava field (same room/texture cluster as $1b)", "Plausible, untested individually"),
-    0x25: ("Candidate secret-passage transition tile (seen with $c125=23 active)", "Single sighting, not confirmed"),
+    0x25: ("Unidentified - ruled out as a secret-passage transition tile (tested: never changed, $c20f stayed 0)", "Open"),
     0x16: ("Part of a lava-crossing bridge", "User-reported, not yet live-tested"),
     0x17: ("Candidate Bridge", "Unconfirmed - unreachable without crossing lava first"),
     0x22: ("Fairy Cage", "Confirmed live (visual match + Fairy-quest HUD)"),
