@@ -110,8 +110,10 @@ ITEM_NAMES = {
 }
 
 MONSTER_NAMES = {
-    (0x01, 6): ("Crab - but this specific crop shows the combat target-selection cursor "
-                "(blinking-corner highlight), not the idle standing sprite", "Confirmed"),
+    (0x01, 6): ("Crab, fully visible - but this capture is mid combat-target-selection, so "
+                "a blinking corner-marker overlay sprite is layered on top of the crab in "
+                "the animation (the crab itself doesn't move/blink here - that's the "
+                "selector, not its own idle animation)", "Confirmed"),
     (0x02, 4): ("Barokusu (rock-like, does not move at all)", "Confirmed (user-reported)"),
     (0x01, 4): ("Barokusu (rock-like, does not move at all)", "Confirmed (user-reported) - "
                 "same class as $02/4 above, different type byte: species tracks with class, not type"),
