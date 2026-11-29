@@ -184,6 +184,28 @@ def read_obj_tile_rows(memory, tile_index, height):
 SPRITE_SHADES = {0: (0, 0, 0, 0), 1: (80, 80, 80, 255), 2: (150, 150, 150, 255), 3: (0, 0, 0, 255)}
 
 
+def sprite_content_bbox(memory, tile_index, x_flip, y_flip, height):
+    """Returns (top, bottom, left, right) - the inclusive local pixel bounds (post-flip,
+    screen-oriented) of a sprite's actual non-transparent content, or None if fully blank.
+
+    Several OBJ tiles in this ROM are 8x16 (tall-sprite mode) but only draw into part of
+    that height (e.g. the target-selector corner only uses ~6 of 16 rows, the rest
+    transparent) - assuming the full nominal height/width is always "content" produces
+    crops with a dead blank bar on one side (user-reported for the selector and for the
+    Crab, whose capture also includes two mostly-blank selector-corner sprites unioned
+    into the same bounding box). Computing the real per-sprite content box and unioning
+    *that* across a group fixes it."""
+    rows = read_obj_tile_rows(memory, tile_index, height)
+    w = len(rows[0])
+    content_rows = [y for y in range(height) if any(v != 0 for v in rows[height - 1 - y if y_flip else y])]
+    if not content_rows:
+        return None
+    top, bottom = min(content_rows), max(content_rows)
+    content_cols = [x for x in range(w) if any(rows[y][w - 1 - x if x_flip else x] != 0 for y in range(height))]
+    left, right = min(content_cols), max(content_cols)
+    return top, bottom, left, right
+
+
 def obj_tile_to_image(rows, x_flip, y_flip):
     """Renders a decoded tile (see read_obj_tile_rows) to an RGBA image, color 0
     transparent (matches real sprite transparency), applying the given OAM flip flags."""
@@ -198,18 +220,29 @@ def obj_tile_to_image(rows, x_flip, y_flip):
     return img
 
 
-def render_ui_overlay(memory, tile_index, flip_combos, grid_cols, sprite_height, scale=SCALE):
+def compose_ui_tile_grid(memory, tile_index, flip_combos, grid_cols, sprite_height):
     """Composes several flipped copies of one OBJ tile into a grid (e.g. 4 flips of one
     corner tile forming a full selection-box graphic) - rendered straight from VRAM tile
-    data, so there's no monster/background behind it the way a screenshot crop would have."""
+    data, so there's no monster/background behind it the way a screenshot crop would have.
+    Returns (composite RGBA image, list of each placed tile's real content box
+    (x0,y0,x1,y1) within that composite) - some tiles only draw into part of their nominal
+    8x16 box (e.g. the selector corner uses ~6 of 16 rows), so the content boxes are needed
+    to crop out the dead transparent padding rather than assuming the full grid is "content"."""
     rows = read_obj_tile_rows(memory, tile_index, sprite_height)
     tiles = [obj_tile_to_image(rows, xf, yf) for xf, yf in flip_combos]
     grid_rows = (len(tiles) + grid_cols - 1) // grid_cols
-    w, h = tiles[0].size
-    composite = Image.new("RGBA", (w * grid_cols, h * grid_rows), (255, 255, 255, 255))
-    for i, tile_img in enumerate(tiles):
-        composite.paste(tile_img, ((i % grid_cols) * w, (i // grid_cols) * h), tile_img)
-    return composite.resize((composite.width * scale, composite.height * scale), Image.NEAREST)
+    cell_w, cell_h = tiles[0].size
+    composite = Image.new("RGBA", (cell_w * grid_cols, cell_h * grid_rows), (0, 0, 0, 0))
+    content_boxes = []
+    for i, (tile_img, (x_flip, y_flip)) in enumerate(zip(tiles, flip_combos)):
+        ox, oy = (i % grid_cols) * cell_w, (i // grid_cols) * cell_h
+        composite.paste(tile_img, (ox, oy), tile_img)
+        bbox = sprite_content_bbox(memory, tile_index, x_flip, y_flip, sprite_height)
+        if bbox is None:
+            continue
+        top, bottom, left, right = bbox
+        content_boxes.append((ox + left, oy + top, ox + right + 1, oy + bottom + 1))
+    return composite, content_boxes
 
 
 def crop_cell(img, row, col, scale=SCALE):
@@ -281,13 +314,25 @@ def crop_oam_monster(memory, img, type_id, class_id, scale=SCALE):
     if not sprites:
         return None, []
     # LCDC bit 2 selects 8x8 vs 8x16 OBJ size - confirmed set (8x16) in every monster
-    # savestate checked. Hardcoding 8px height here was the original bug (user-reported):
-    # it cropped only the top half of each 8x16 sprite, leaving just the head.
+    # savestate checked.
     sprite_height = 16 if (memory[0xFF40] & 0x04) else 8
-    xs = [s[2] for s in sprites]
-    ys = [s[1] for s in sprites]
-    x0, x1 = min(xs) - 8, max(xs) - 8 + 8
-    y0, y1 = min(ys) - 16, max(ys) - 16 + sprite_height
+
+    xs0, xs1, ys0, ys1 = [], [], [], []
+    for (_i, y, x, tile, attr) in sprites:
+        x_flip, y_flip = bool(attr & 0x20), bool(attr & 0x40)
+        bbox = sprite_content_bbox(memory, tile, x_flip, y_flip, sprite_height)
+        if bbox is None:
+            continue
+        top, bottom, left, right = bbox
+        xs0.append(x - 8 + left)
+        xs1.append(x - 8 + right + 1)
+        ys0.append(y - 16 + top)
+        ys1.append(y - 16 + bottom + 1)
+    if not xs0:
+        return None, sprites
+
+    x0, x1 = min(xs0), max(xs1)
+    y0, y1 = min(ys0), max(ys1)
     cell = img.crop((x0, y0, x1, y1))
     w, h = cell.size
     return cell.resize((w * scale, h * scale), Image.NEAREST), sprites
@@ -366,10 +411,23 @@ def render_ui_overlays():
         for _ in range(10):
             pyboy.tick()
         sprite_height = 16 if (pyboy.memory[0xFF40] & 0x04) else 8
-        frames = [
-            render_ui_overlay(pyboy.memory, ti, flip_combos, grid_cols, sprite_height)
-            for ti in tile_indices
-        ]
+
+        composites, all_boxes = [], []
+        for ti in tile_indices:
+            composite, boxes = compose_ui_tile_grid(pyboy.memory, ti, flip_combos, grid_cols, sprite_height)
+            composites.append(composite)
+            all_boxes.extend(boxes)
+
+        # Crop every frame to the SAME union content box (not each frame's own box), so the
+        # animation doesn't visibly jump around between frames of different tight sizes.
+        if all_boxes:
+            x0 = min(b[0] for b in all_boxes)
+            y0 = min(b[1] for b in all_boxes)
+            x1 = max(b[2] for b in all_boxes)
+            y1 = max(b[3] for b in all_boxes)
+            composites = [c.crop((x0, y0, x1, y1)) for c in composites]
+
+        frames = [c.resize((c.width * SCALE, c.height * SCALE), Image.NEAREST) for c in composites]
         out = ASSETS_DIR / "ui" / filename
         if len(frames) > 1:
             bg = [Image.new("RGB", f.size, (255, 255, 255)) for f in frames]
@@ -417,6 +475,7 @@ def render_assets(terrain_hits, item_hits, monster_hits):
 
     monster_files = {}
     monster_sprites = {}
+    monster_animated = {}
     for (mtype, cls), state_path in sorted(monster_hits.items()):
         load(state_path)
         img = pyboy.screen.image.convert("RGB")
@@ -428,17 +487,27 @@ def render_assets(terrain_hits, item_hits, monster_hits):
         img2 = pyboy.screen.image.convert("RGB")
         frame2, sprites2 = crop_oam_monster(pyboy.memory, img2, mtype, cls)
 
+        # Compare tile+attr content (not position) to tell a real blink-toggle change from
+        # a static standing pose - a differently-sized-but-pixel-identical GIF would
+        # otherwise "animate" between two frames that look the same (user-reported for
+        # Minotaur/Death/Tarantula: no visible change, because the struct's offset $04/$05
+        # blink fields happen to be 0 for those classes - see Monster System).
+        content1 = sorted((tile, attr) for (_i, _y, _x, tile, attr) in sprites1)
+        content2 = sorted((tile, attr) for (_i, _y, _x, tile, attr) in sprites2) if sprites2 else None
+        animated = content2 is not None and content1 != content2
+
         out = ASSETS_DIR / "monsters" / f"type{mtype:02x}_class{cls}.gif"
-        if frame2 is not None and frame2.size == frame1.size:
+        if animated and frame2 is not None:
             frame1.save(out, save_all=True, append_images=[frame2], duration=400, loop=0)
         else:
             out = out.with_suffix(".png")
             frame1.save(out)
         monster_files[(mtype, cls)] = out
         monster_sprites[(mtype, cls)] = (sprites1, sprites2)
+        monster_animated[(mtype, cls)] = animated
 
     pyboy.stop()
-    return terrain_files, terrain_tiles, item_files, item_tiles, monster_files, monster_sprites
+    return terrain_files, terrain_tiles, item_files, item_tiles, monster_files, monster_sprites, monster_animated
 
 
 def rel(path: Path) -> str:
@@ -462,7 +531,7 @@ def format_oam_sprites(sprites_frame1):
 def write_glossary(
     terrain_hits, terrain_files, terrain_tiles,
     item_hits, item_files, item_tiles,
-    monster_hits, monster_files, monster_sprites,
+    monster_hits, monster_files, monster_sprites, monster_animated,
     ui_overlay_files,
 ):
     lines = []
@@ -573,6 +642,8 @@ def write_glossary(
         src = state_path.relative_to(PROJECT_ROOT).as_posix()
         sprites1, _sprites2 = monster_sprites[(mtype, cls)]
         sprites_desc = format_oam_sprites(sprites1)
+        if not monster_animated.get((mtype, cls), False):
+            conf = f"{conf} - static PNG, no blink-toggle change observed over 16 ticks"
         lines.append(f"| ![]({img_rel}) | `${mtype:02x}` | `{cls}` | {sprites_desc} | {name} | {conf} | `{src}` |")
     lines.append("")
 
@@ -636,14 +707,14 @@ if __name__ == "__main__":
 
     print("Rendering crops...")
     (terrain_files, terrain_tiles, item_files, item_tiles,
-     monster_files, monster_sprites) = render_assets(terrain_hits, item_hits, monster_hits)
+     monster_files, monster_sprites, monster_animated) = render_assets(terrain_hits, item_hits, monster_hits)
     ui_overlay_files = render_ui_overlays()
 
     print("Writing glossary...")
     write_glossary(
         terrain_hits, terrain_files, terrain_tiles,
         item_hits, item_files, item_tiles,
-        monster_hits, monster_files, monster_sprites,
+        monster_hits, monster_files, monster_sprites, monster_animated,
         ui_overlay_files,
     )
     print(f"Done -> {GLOSSARY_PATH}")
