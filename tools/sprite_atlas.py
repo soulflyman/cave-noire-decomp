@@ -110,11 +110,12 @@ ITEM_NAMES = {
 }
 
 MONSTER_NAMES = {
-    (0x01, 6): ("Crab, fully visible - but this capture is mid combat-target-selection, so "
-                "a blinking corner-marker overlay sprite is layered on top of the crab in "
-                "the animation (the crab itself doesn't move/blink here - that's the "
-                "selector, not its own idle animation - see \"UI overlay / cursor sprites\" "
-                "below for that sprite in isolation)", "Confirmed"),
+    (0x01, 6): ("Crab - this capture was taken mid combat-target-selection, so the "
+                "target-selector cursor (VRAM tiles `$2c`/`$2e`) would otherwise land in "
+                "the same cell; explicitly excluded from this crop (see "
+                "`UI_SELECTOR_TILES`) so this shows only the crab itself, not the cursor "
+                "blinking on top of it - see \"UI overlay / cursor sprites\" below for "
+                "that sprite in isolation", "Confirmed"),
     (0x02, 4): ("Barokusu (rock-like, does not move at all)", "Confirmed (user-reported)"),
     (0x01, 4): ("Barokusu (rock-like, does not move at all)", "Confirmed (user-reported) - "
                 "same class as $02/4 above, different type byte: species tracks with class, not type"),
@@ -160,6 +161,11 @@ UI_OVERLAY_ENTRIES = [
         "scratch/states/after_fight.state",
     ),
 ]
+
+# Flattened from UI_OVERLAY_ENTRIES - every VRAM tile index known to be a UI overlay
+# (not a monster), so monster crops can exclude them if one happens to land in the same
+# cell (e.g. a monster captured mid combat-target-selection).
+UI_SELECTOR_TILES = frozenset(ti for _f, tis, *_rest in UI_OVERLAY_ENTRIES for ti in tis)
 
 
 def read_obj_tile_rows(memory, tile_index, height):
@@ -265,7 +271,7 @@ def bg_tiles_at(memory, row, col):
     return tiles, addressing
 
 
-def oam_sprites_at_cell(memory, row, col, extra_cols=0):
+def oam_sprites_at_cell(memory, row, col, extra_cols=0, exclude_tiles=frozenset()):
     """Returns the list of raw OAM entries (index, y, x, tile, attr) whose zero-offset
     16px screen cell matches row `row` and a column in `[col, col+extra_cols]` - see
     tile_grid.read_sprite_cells for the mapping this bucketing is based on. This is the
@@ -274,16 +280,24 @@ def oam_sprites_at_cell(memory, row, col, extra_cols=0):
     `extra_cols` matters for multi-tile ("big") monsters: the monster-array struct only
     records one (row, col), but a 2-tile-wide monster's sprites span that column *and* the
     next one over (confirmed for Pester, class 18, which always extends one column right of
-    its recorded position - see struct offset $04 below)."""
+    its recorded position - see struct offset $04 below).
+
+    `exclude_tiles` filters out known non-monster overlay sprites (e.g. the target-
+    selection cursor, see UI_SELECTOR_TILES) that can land in the same cell by coincidence
+    (a monster captured mid combat-target-selection) - user-reported: the Crab's "blink"
+    GIF was actually the selector cursor blinking on top of it, not the crab's own
+    animation."""
     hits = []
     for i in range(40):
         y = memory[OAM_BASE + i * 4]
         x = memory[OAM_BASE + i * 4 + 1]
         if y == 0 or x == 0:
             continue
+        tile = memory[OAM_BASE + i * 4 + 2]
+        if tile in exclude_tiles:
+            continue
         sprite_col = (x - 8) // 16
         if (y - 16) // 16 == row and col <= sprite_col <= col + extra_cols:
-            tile = memory[OAM_BASE + i * 4 + 2]
             attr = memory[OAM_BASE + i * 4 + 3]
             hits.append((i, y, x, tile, attr))
     return hits
@@ -310,7 +324,9 @@ def crop_oam_monster(memory, img, type_id, class_id, scale=SCALE):
     # Confirmed for Pester (class 18): a "big" monster's sprites extend one extra column
     # to the right of its recorded (row, col) - without this, the crop only grabbed the
     # left half (2 of 4 sprites), user-reported.
-    sprites = oam_sprites_at_cell(memory, row, col, extra_cols=1 if is_big else 0)
+    sprites = oam_sprites_at_cell(
+        memory, row, col, extra_cols=1 if is_big else 0, exclude_tiles=UI_SELECTOR_TILES
+    )
     if not sprites:
         return None, []
     # LCDC bit 2 selects 8x8 vs 8x16 OBJ size - confirmed set (8x16) in every monster
