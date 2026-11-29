@@ -232,18 +232,24 @@ def bg_tiles_at(memory, row, col):
     return tiles, addressing
 
 
-def oam_sprites_at_cell(memory, row, col):
+def oam_sprites_at_cell(memory, row, col, extra_cols=0):
     """Returns the list of raw OAM entries (index, y, x, tile, attr) whose zero-offset
-    16px screen cell matches (row, col) exactly - see tile_grid.read_sprite_cells for the
-    mapping this bucketing is based on. This is the actual hardware sprite composition,
-    not a guess from pixel bounding boxes."""
+    16px screen cell matches row `row` and a column in `[col, col+extra_cols]` - see
+    tile_grid.read_sprite_cells for the mapping this bucketing is based on. This is the
+    actual hardware sprite composition, not a guess from pixel bounding boxes.
+
+    `extra_cols` matters for multi-tile ("big") monsters: the monster-array struct only
+    records one (row, col), but a 2-tile-wide monster's sprites span that column *and* the
+    next one over (confirmed for Pester, class 18, which always extends one column right of
+    its recorded position - see struct offset $04 below)."""
     hits = []
     for i in range(40):
         y = memory[OAM_BASE + i * 4]
         x = memory[OAM_BASE + i * 4 + 1]
         if y == 0 or x == 0:
             continue
-        if (y - 16) // 16 == row and (x - 8) // 16 == col:
+        sprite_col = (x - 8) // 16
+        if (y - 16) // 16 == row and col <= sprite_col <= col + extra_cols:
             tile = memory[OAM_BASE + i * 4 + 2]
             attr = memory[OAM_BASE + i * 4 + 3]
             hits.append((i, y, x, tile, attr))
@@ -257,16 +263,21 @@ def crop_oam_monster(memory, img, type_id, class_id, scale=SCALE):
     (and which VRAM tile IDs) compose it - not just a flattened pixel crop. Returns
     (None, []) if not found on screen right now."""
     target_rc = None
+    is_big = False
     for slot in range(0x24):
         base = 0xC5C0 + slot * 0x10
         if memory[base] == class_id and memory[base + 1] == type_id:
             target_rc = (memory[base + 2], memory[base + 3])
+            is_big = memory[base + 4] != 0  # struct offset $04 - the "big monster" flag
             break
     if target_rc is None:
         return None, []
 
     row, col = target_rc
-    sprites = oam_sprites_at_cell(memory, row, col)
+    # Confirmed for Pester (class 18): a "big" monster's sprites extend one extra column
+    # to the right of its recorded (row, col) - without this, the crop only grabbed the
+    # left half (2 of 4 sprites), user-reported.
+    sprites = oam_sprites_at_cell(memory, row, col, extra_cols=1 if is_big else 0)
     if not sprites:
         return None, []
     # LCDC bit 2 selects 8x8 vs 8x16 OBJ size - confirmed set (8x16) in every monster
