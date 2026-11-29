@@ -303,12 +303,47 @@ def oam_sprites_at_cell(memory, row, col, extra_cols=0, exclude_tiles=frozenset(
     return hits
 
 
-def crop_oam_monster(memory, img, type_id, class_id, scale=SCALE):
-    """Finds the OAM sprite pair for a monster slot matching (type_id, class_id), crops
-    its bounding box directly from the rendered screen, and returns the matching raw OAM
-    entries alongside it so the glossary can report exactly how many hardware sprites
-    (and which VRAM tile IDs) compose it - not just a flattened pixel crop. Returns
-    (None, []) if not found on screen right now."""
+def compose_sprites_from_vram(memory, sprites, sprite_height):
+    """Renders a list of OAM entries (index, y, x, tile, attr) directly from their own VRAM
+    tile data onto a fresh transparent canvas, instead of cropping a rectangle out of the
+    live composited screenshot. This matters when something else on screen can overlap the
+    desired sprites' bounding box (user-reported: excluding the target-selector cursor's
+    tiles from the *bounding-box calculation* wasn't enough - the screenshot crop still
+    physically contained its pixels, since the crop rectangle still overlapped where the
+    cursor was drawn on the real screen). Composing straight from VRAM can only ever
+    contain pixels from the sprites explicitly passed in. Returns an RGBA image (sized to
+    the union of the given sprites' real content, not their nominal tile boxes) or None if
+    every sprite turned out fully blank."""
+    boxes = []
+    placed = []
+    for (_i, y, x, tile, attr) in sprites:
+        x_flip, y_flip = bool(attr & 0x20), bool(attr & 0x40)
+        bbox = sprite_content_bbox(memory, tile, x_flip, y_flip, sprite_height)
+        rows = read_obj_tile_rows(memory, tile, sprite_height)
+        tile_img = obj_tile_to_image(rows, x_flip, y_flip)
+        placed.append((x - 8, y - 16, tile_img))
+        if bbox is not None:
+            top, bottom, left, right = bbox
+            boxes.append((x - 8 + left, y - 16 + top, x - 8 + right + 1, y - 16 + bottom + 1))
+    if not boxes:
+        return None
+
+    x0 = min(b[0] for b in boxes)
+    y0 = min(b[1] for b in boxes)
+    x1 = max(b[2] for b in boxes)
+    y1 = max(b[3] for b in boxes)
+    canvas = Image.new("RGBA", (x1 - x0, y1 - y0), (0, 0, 0, 0))
+    for (ox, oy, tile_img) in placed:
+        canvas.paste(tile_img, (ox - x0, oy - y0), tile_img)
+    return canvas
+
+
+def crop_oam_monster(memory, type_id, class_id, scale=SCALE):
+    """Finds the OAM sprite group for a monster slot matching (type_id, class_id) and
+    renders it straight from VRAM (see compose_sprites_from_vram), returning the matching
+    raw OAM entries alongside it so the glossary can report exactly how many hardware
+    sprites (and which VRAM tile IDs) compose it. Returns (None, []) if not found on screen
+    right now."""
     target_rc = None
     is_big = False
     for slot in range(0x24):
@@ -333,25 +368,10 @@ def crop_oam_monster(memory, img, type_id, class_id, scale=SCALE):
     # savestate checked.
     sprite_height = 16 if (memory[0xFF40] & 0x04) else 8
 
-    xs0, xs1, ys0, ys1 = [], [], [], []
-    for (_i, y, x, tile, attr) in sprites:
-        x_flip, y_flip = bool(attr & 0x20), bool(attr & 0x40)
-        bbox = sprite_content_bbox(memory, tile, x_flip, y_flip, sprite_height)
-        if bbox is None:
-            continue
-        top, bottom, left, right = bbox
-        xs0.append(x - 8 + left)
-        xs1.append(x - 8 + right + 1)
-        ys0.append(y - 16 + top)
-        ys1.append(y - 16 + bottom + 1)
-    if not xs0:
+    canvas = compose_sprites_from_vram(memory, sprites, sprite_height)
+    if canvas is None:
         return None, sprites
-
-    x0, x1 = min(xs0), max(xs1)
-    y0, y1 = min(ys0), max(ys1)
-    cell = img.crop((x0, y0, x1, y1))
-    w, h = cell.size
-    return cell.resize((w * scale, h * scale), Image.NEAREST), sprites
+    return canvas.resize((canvas.width * scale, canvas.height * scale), Image.NEAREST), sprites
 
 
 def build_index():
@@ -489,19 +509,22 @@ def render_assets(terrain_hits, item_hits, monster_hits):
         item_files[item_type] = out
         item_tiles[item_type] = bg_tiles_at(pyboy.memory, row, col)
 
+    def flatten_white(rgba_img):
+        bg = Image.new("RGB", rgba_img.size, (255, 255, 255))
+        bg.paste(rgba_img, (0, 0), rgba_img)
+        return bg
+
     monster_files = {}
     monster_sprites = {}
     monster_animated = {}
     for (mtype, cls), state_path in sorted(monster_hits.items()):
         load(state_path)
-        img = pyboy.screen.image.convert("RGB")
-        frame1, sprites1 = crop_oam_monster(pyboy.memory, img, mtype, cls)
+        frame1, sprites1 = crop_oam_monster(pyboy.memory, mtype, cls)
         if frame1 is None:
             continue
         for _ in range(16):
             pyboy.tick()
-        img2 = pyboy.screen.image.convert("RGB")
-        frame2, sprites2 = crop_oam_monster(pyboy.memory, img2, mtype, cls)
+        frame2, sprites2 = crop_oam_monster(pyboy.memory, mtype, cls)
 
         # Compare tile+attr content (not position) to tell a real blink-toggle change from
         # a static standing pose - a differently-sized-but-pixel-identical GIF would
@@ -513,11 +536,12 @@ def render_assets(terrain_hits, item_hits, monster_hits):
         animated = content2 is not None and content1 != content2
 
         out = ASSETS_DIR / "monsters" / f"type{mtype:02x}_class{cls}.gif"
-        if animated and frame2 is not None:
-            frame1.save(out, save_all=True, append_images=[frame2], duration=400, loop=0)
+        if animated and frame2 is not None and frame2.size == frame1.size:
+            flat1, flat2 = flatten_white(frame1), flatten_white(frame2)
+            flat1.save(out, save_all=True, append_images=[flat2], duration=400, loop=0)
         else:
             out = out.with_suffix(".png")
-            frame1.save(out)
+            flatten_white(frame1).save(out)
         monster_files[(mtype, cls)] = out
         monster_sprites[(mtype, cls)] = (sprites1, sprites2)
         monster_animated[(mtype, cls)] = animated
