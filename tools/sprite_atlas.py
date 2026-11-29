@@ -118,6 +118,8 @@ MONSTER_NAMES = {
                 "`UI_SELECTOR_TILES`) so this shows only the crab itself, not the cursor "
                 "blinking on top of it - see \"UI overlay / cursor sprites\" below for "
                 "that sprite in isolation", "Confirmed"),
+    (0x02, 6): ("Crab - another confirmation that class, not type, tracks species (same "
+                "class as $01/6 above, different type byte)", "Confirmed"),
     (0x02, 4): ("Barokusu (rock-like, does not move at all)", "Confirmed (user-reported)"),
     (0x01, 4): ("Barokusu (rock-like, does not move at all)", "Confirmed (user-reported) - "
                 "same class as $02/4 above, different type byte: species tracks with class, not type"),
