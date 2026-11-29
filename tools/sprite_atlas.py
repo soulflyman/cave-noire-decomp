@@ -113,7 +113,8 @@ MONSTER_NAMES = {
     (0x01, 6): ("Crab, fully visible - but this capture is mid combat-target-selection, so "
                 "a blinking corner-marker overlay sprite is layered on top of the crab in "
                 "the animation (the crab itself doesn't move/blink here - that's the "
-                "selector, not its own idle animation)", "Confirmed"),
+                "selector, not its own idle animation - see \"UI overlay / cursor sprites\" "
+                "below for that sprite in isolation)", "Confirmed"),
     (0x02, 4): ("Barokusu (rock-like, does not move at all)", "Confirmed (user-reported)"),
     (0x01, 4): ("Barokusu (rock-like, does not move at all)", "Confirmed (user-reported) - "
                 "same class as $02/4 above, different type byte: species tracks with class, not type"),
@@ -136,6 +137,79 @@ MISC_ENTRIES = [
     ("item_pickup_popup.png", "$c125=5", "Item-pickup confirmation popup", "Confirmed"),
     ("camp_stats_screen.png", "$c125=14", "Camp stats screen (Start button)", "Confirmed"),
 ]
+
+# UI overlay/cursor sprites - rendered directly from VRAM OBJ tile data (not a screenshot
+# crop), so they show the graphic in isolation with no monster/background behind it. Found
+# by hand while investigating the Crab capture's extra OAM entries (user-reported: a
+# blinking corner-marker overlay, not the crab itself, blinks in that GIF).
+# Each entry: (output filename, VRAM tile index, [(x_flip, y_flip), ...] to compose,
+# grid_cols, description, confidence, source savestate).
+UI_OVERLAY_ENTRIES = [
+    (
+        "target_selector_corner.gif", [0x2c, 0x2e],
+        [(False, False), (True, False), (False, True), (True, True)], 2,
+        "Combat/chest target-selection box - one corner tile, reused 4x via X/Y sprite "
+        "flip to form the full bracket box drawn around a selected monster or chest. "
+        "**Animated**: the \"blink\" isn't a visibility toggle, it's a genuine 2-frame "
+        "animation alternating between tiles `$2c` (thinner bracket) and `$2e` (thicker "
+        "bracket), confirmed by dumping OAM at two different tick counts against the same "
+        "savestate. See [Combat System](Combat-System) and "
+        "[Dungeon Mechanics](Dungeon-Mechanics) chest-flow for the already-documented "
+        "\"blinking corner markers\" mechanic this is the actual graphic for",
+        "Confirmed (user-reported + VRAM tile dump)",
+        "scratch/states/after_fight.state",
+    ),
+]
+
+
+def read_obj_tile_rows(memory, tile_index, height):
+    """Decodes one OBJ (sprite) tile's raw 2bpp pixel data straight from VRAM - sprite tile
+    data always lives at $8000 + tile_index*16 (unsigned), regardless of the BG addressing
+    mode (LCDC bit 4), which only affects background tiles. Returns a height x 8 grid of
+    2-bit color indices (0 = transparent for sprites)."""
+    base = 0x8000 + tile_index * 16
+    rows = []
+    for r in range(height):
+        lo = memory[base + r * 2]
+        hi = memory[base + r * 2 + 1]
+        row = []
+        for bit in range(7, -1, -1):
+            b0 = (lo >> bit) & 1
+            b1 = (hi >> bit) & 1
+            row.append(b0 | (b1 << 1))
+        rows.append(row)
+    return rows
+
+
+SPRITE_SHADES = {0: (0, 0, 0, 0), 1: (80, 80, 80, 255), 2: (150, 150, 150, 255), 3: (0, 0, 0, 255)}
+
+
+def obj_tile_to_image(rows, x_flip, y_flip):
+    """Renders a decoded tile (see read_obj_tile_rows) to an RGBA image, color 0
+    transparent (matches real sprite transparency), applying the given OAM flip flags."""
+    h = len(rows)
+    w = len(rows[0])
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for y, row in enumerate(rows):
+        yy = h - 1 - y if y_flip else y
+        for x, val in enumerate(row):
+            xx = w - 1 - x if x_flip else x
+            img.putpixel((xx, yy), SPRITE_SHADES[val])
+    return img
+
+
+def render_ui_overlay(memory, tile_index, flip_combos, grid_cols, sprite_height, scale=SCALE):
+    """Composes several flipped copies of one OBJ tile into a grid (e.g. 4 flips of one
+    corner tile forming a full selection-box graphic) - rendered straight from VRAM tile
+    data, so there's no monster/background behind it the way a screenshot crop would have."""
+    rows = read_obj_tile_rows(memory, tile_index, sprite_height)
+    tiles = [obj_tile_to_image(rows, xf, yf) for xf, yf in flip_combos]
+    grid_rows = (len(tiles) + grid_cols - 1) // grid_cols
+    w, h = tiles[0].size
+    composite = Image.new("RGBA", (w * grid_cols, h * grid_rows), (255, 255, 255, 255))
+    for i, tile_img in enumerate(tiles):
+        composite.paste(tile_img, ((i % grid_cols) * w, (i // grid_cols) * h), tile_img)
+    return composite.resize((composite.width * scale, composite.height * scale), Image.NEAREST)
 
 
 def crop_cell(img, row, col, scale=SCALE):
@@ -271,6 +345,33 @@ def build_index():
     return terrain_hits, item_hits, monster_hits
 
 
+def render_ui_overlays():
+    (ASSETS_DIR / "ui").mkdir(parents=True, exist_ok=True)
+    pyboy = PyBoy(str(ROM), window="null")
+    files = {}
+    for filename, tile_indices, flip_combos, grid_cols, _desc, _conf, state_rel in UI_OVERLAY_ENTRIES:
+        with open(PROJECT_ROOT / state_rel, "rb") as f:
+            pyboy.load_state(f)
+        for _ in range(10):
+            pyboy.tick()
+        sprite_height = 16 if (pyboy.memory[0xFF40] & 0x04) else 8
+        frames = [
+            render_ui_overlay(pyboy.memory, ti, flip_combos, grid_cols, sprite_height)
+            for ti in tile_indices
+        ]
+        out = ASSETS_DIR / "ui" / filename
+        if len(frames) > 1:
+            bg = [Image.new("RGB", f.size, (255, 255, 255)) for f in frames]
+            for b, f in zip(bg, frames):
+                b.paste(f, (0, 0), f)
+            bg[0].save(out, save_all=True, append_images=bg[1:], duration=400, loop=0)
+        else:
+            frames[0].save(out)
+        files[filename] = out
+    pyboy.stop()
+    return files
+
+
 def render_assets(terrain_hits, item_hits, monster_hits):
     for sub in ("terrain", "items", "monsters"):
         (ASSETS_DIR / sub).mkdir(parents=True, exist_ok=True)
@@ -351,6 +452,7 @@ def write_glossary(
     terrain_hits, terrain_files, terrain_tiles,
     item_hits, item_files, item_tiles,
     monster_hits, monster_files, monster_sprites,
+    ui_overlay_files,
 ):
     lines = []
     lines.append("# Sprite Glossary")
@@ -463,6 +565,25 @@ def write_glossary(
         lines.append(f"| ![]({img_rel}) | `${mtype:02x}` | `{cls}` | {sprites_desc} | {name} | {conf} | `{src}` |")
     lines.append("")
 
+    lines.append("## UI overlay / cursor sprites")
+    lines.append("")
+    lines.append(
+        "Rendered straight from VRAM OBJ tile data (not a screenshot crop), so these show "
+        "the graphic in isolation with no monster/background layered behind it - see "
+        "`render_ui_overlay` in `tools/sprite_atlas.py`. Found while investigating the "
+        "Crab capture above."
+    )
+    lines.append("")
+    lines.append("| Image | VRAM tile(s) | Description | Confidence | Source |")
+    lines.append("|---|---|---|---|---|")
+    for filename, tile_indices, _flips, _cols, desc, conf, state_rel in UI_OVERLAY_ENTRIES:
+        if filename not in ui_overlay_files:
+            continue
+        img_rel = f"assets/sprites/ui/{filename}"
+        tiles_desc = ", ".join(f"${t:02x}" for t in tile_indices)
+        lines.append(f"| ![]({img_rel}) | `{tiles_desc}` | {desc} | {conf} | `{state_rel}` |")
+    lines.append("")
+
     lines.append("## Menu sprites, fonts, misc")
     lines.append("")
     lines.append(
@@ -505,11 +626,13 @@ if __name__ == "__main__":
     print("Rendering crops...")
     (terrain_files, terrain_tiles, item_files, item_tiles,
      monster_files, monster_sprites) = render_assets(terrain_hits, item_hits, monster_hits)
+    ui_overlay_files = render_ui_overlays()
 
     print("Writing glossary...")
     write_glossary(
         terrain_hits, terrain_files, terrain_tiles,
         item_hits, item_files, item_tiles,
         monster_hits, monster_files, monster_sprites,
+        ui_overlay_files,
     )
     print(f"Done -> {GLOSSARY_PATH}")
