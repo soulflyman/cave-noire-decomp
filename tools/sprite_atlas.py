@@ -110,9 +110,20 @@ ITEM_NAMES = {
 }
 
 MONSTER_NAMES = {
-    (0x01, 6): ("Crab", "Confirmed"),
-    (0x02, 4): ("Stationary \"boulder\" (Barokusu or Bukirika)", "Confirmed behavior, name ambiguous"),
+    (0x01, 6): ("Crab - but this specific crop shows the combat target-selection cursor "
+                "(blinking-corner highlight), not the idle standing sprite", "Confirmed"),
+    (0x02, 4): ("Barokusu (rock-like, does not move at all)", "Confirmed (user-reported)"),
+    (0x01, 4): ("Barokusu (rock-like, does not move at all)", "Confirmed (user-reported) - "
+                "same class as $02/4 above, different type byte: species tracks with class, not type"),
     (0x03, 3): ("Tarantula", "Confirmed"),
+    (0x01, 5): ("Skeleton with sickle (\"Death\")", "Confirmed (user-reported)"),
+    (0x01, 19): ("Minotaur", "Confirmed (user-reported)"),
+    (0x03, 19): ("Minotaur", "Confirmed (user-reported) - same class as $01/19, different type"),
+    (0x03, 18): ("Pester (ペスター) - the 2-tile-wide monster", "Confirmed (user-reported)"),
+    (0x01, 22): ("Not a distinct species - the darkness/fog-of-war \"glowing eyes\" "
+                 "placeholder sprite shown for any hidden monster (see "
+                 "[Dungeon Mechanics](Dungeon-Mechanics) \"Darkness / torch visibility\")",
+                 "Confirmed (user-reported) - resolves the old 'non-monster entry' mystery for class 22"),
 }
 
 # Hand-curated UI screenshots - not auto-scanned (they live in specific $c125 menu states,
@@ -182,10 +193,14 @@ def crop_oam_monster(memory, img, type_id, class_id, scale=SCALE):
     sprites = oam_sprites_at_cell(memory, row, col)
     if not sprites:
         return None, []
+    # LCDC bit 2 selects 8x8 vs 8x16 OBJ size - confirmed set (8x16) in every monster
+    # savestate checked. Hardcoding 8px height here was the original bug (user-reported):
+    # it cropped only the top half of each 8x16 sprite, leaving just the head.
+    sprite_height = 16 if (memory[0xFF40] & 0x04) else 8
     xs = [s[2] for s in sprites]
     ys = [s[1] for s in sprites]
     x0, x1 = min(xs) - 8, max(xs) - 8 + 8
-    y0, y1 = min(ys) - 16, max(ys) - 16 + 8
+    y0, y1 = min(ys) - 16, max(ys) - 16 + sprite_height
     cell = img.crop((x0, y0, x1, y1))
     w, h = cell.size
     return cell.resize((w * scale, h * scale), Image.NEAREST), sprites
