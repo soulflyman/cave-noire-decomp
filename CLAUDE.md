@@ -1,5 +1,9 @@
 # Cave Noire Decompilation
 
+See `README.md`'s "Tooling" section for a short overview of the two emulators this
+project's dynamic-analysis workflow uses (PyBoy, Gearboy) before reading the
+Gearboy-specific detail below.
+
 ## Wiki location
 
 The project wiki is **not** a folder in this repo. It's the GitHub wiki
@@ -67,13 +71,14 @@ python3 tools/gearboy_live.py              # full status + ASCII room map
 python3 tools/gearboy_live.py --grid-only   # just the map
 ```
 
-Known IDs (terrain/monster class/`$c125` states) are kept in sync with
-`wiki/Dungeon-Mechanics.md`/`wiki/Monster-System.md` - update `CLASS_NAMES`/
-`ACTION_TILES`/`C125_NAMES` in the script (and `KNOWN_TERRAIN_IDS` in `tile_grid.py`)
-whenever a new ID gets confirmed there, so the map keeps showing real names instead of
-`?`. Only fall back to `get_screenshot`/`list_sprites` when something shows up that isn't
-in these tables yet (a new monster class, an unrecognized tile) - that's exactly the
-signal that it's worth investigating and adding.
+Terrain/monster-class names come from `tools/sprite_index.yaml` (see "Identification
+index" above) - edit that file, not the script, when something new is identified. The
+script's own `ACTION_TILES`/`C125_NAMES` dicts (short mnemonics for actionable tiles and
+`$c125` dispatcher states - not sprite identifications, so out of sprite_index.yaml's
+scope) and `tile_grid.py`'s `KNOWN_TERRAIN_IDS` still need a manual update when a new one
+gets confirmed. Only fall back to `get_screenshot`/`list_sprites` when something shows up
+that isn't in these tables yet (a new monster class, an unrecognized tile) - that's
+exactly the signal that it's worth investigating and adding.
 
 The HTTP endpoint itself (useful if the script ever needs extending): POST JSON-RPC to
 `http://localhost:7777/mcp` with headers `Content-Type: application/json`,
