@@ -3,14 +3,52 @@
 ; mgbdis v3.0 - Game Boy ROM disassembler by Matt Currie and contributors.
 ; https://github.com/mattcurrie/mgbdis
 
-; --- Known WRAM symbols (identified via RAM watchpoints, see NOTES.md) ---
-DEF wPlayerHP EQU $c120 ; current player HP, BCD-encoded (1 byte)
-DEF wPlayerAttack EQU $c121 ; current player attack stat (1 byte)
-DEF wPlayerDefense EQU $c122 ; current player defense stat (1 byte)
-DEF wPlayerLucky EQU $c123 ; current player lucky stat (1 byte)
-DEF wPlayerMaxHP EQU $c124 ; max player HP, BCD-encoded (1 byte); copy of wPlayerHP at quest start
-DEF wCurrentFloor EQU $c104 ; current dungeon floor number (1 byte)
-DEF wInventory EQU $c140 ; item inventory, 8 slots x 1 byte item-type-ID, $00 = empty slot
+; --- Known WRAM symbols (identified via RAM watchpoints/live gearboy-mcp sessions, see
+; NOTES.md and the wiki) --- these are real linker labels (not EQU constants), so they
+; show up in game.sym and can be loaded into a live debugger - see CLAUDE.md "Live play /
+; reverse-engineering with Gearboy MCP". Existing code is not required to reference them
+; by name for the symbol to exist; promoting call sites to use these names (instead of the
+; raw address) is separate, ongoing, lower-risk-in-isolation work - see wiki/RAM-Map.md.
+
+SECTION "Main Dispatcher State", WRAM0[$c100]
+wMainState:: ds 1 ; main game-state dispatcher, see Dungeon-Mechanics.md "tile-class dispatcher"
+wQuestType:: ds 1 ; 1=Monster, 2=Gold, 3=Orb, 4=Fairy
+wQuestLevel:: ds 1 ; selected level, 1-based index into several per-level tables
+
+SECTION "Current Floor", WRAM0[$c104]
+wCurrentFloor:: ds 1 ; current dungeon floor number
+
+SECTION "Player Stats and Movement State", WRAM0[$c120]
+wPlayerHP:: ds 1 ; current player HP, BCD-encoded
+wPlayerAttack:: ds 1 ; base player attack stat
+wPlayerDefense:: ds 1 ; base player defense stat
+wPlayerLucky:: ds 1 ; player lucky stat (see Combat-System.md "The Lucky stat")
+wPlayerMaxHP:: ds 1 ; max player HP, BCD-encoded; copy of wPlayerHP at quest start
+wMovementState:: ds 1 ; secondary $c125 movement/combat/menu state machine
+wMovementSubstate:: ds 1 ; secondary $c126 state machine, paired with wMovementState
+
+SECTION "Combat Effective Stats", WRAM0[$c128]
+wGoldQuestProgress:: ds 1 ; Gold quest (type 2) progress counter
+wEffectiveAttack:: ds 1 ; base attack + two equipment bonus bytes, clamped to 99 BCD
+wEffectiveDefense:: ds 1 ; base defense + two equipment bonus bytes, clamped to 99 BCD
+
+SECTION "Equipment Bonuses", WRAM0[$c12d]
+wAttackBonus1:: ds 1 ; e.g. from an equipped sword
+wAttackBonus2:: ds 1
+wDefenseBonus1:: ds 1 ; e.g. from an equipped shield
+wDefenseBonus2:: ds 1
+
+SECTION "Inventory", WRAM0[$c140]
+wInventory:: ds 8 ; item inventory, 8 slots x 1 byte item-type-ID, $00 = empty slot
+
+SECTION "Quest Objective Tracking", WRAM0[$c16a]
+wMonsterQuestProgress:: ds 1
+wMonsterQuestTarget:: ds 1
+wOrbQuestProgress:: ds 1
+wOrbQuestTarget:: ds 1
+wGoldQuestTarget:: ds 1
+wFairyQuestProgress:: ds 1
+wFairyQuestTarget:: ds 1
 
 SECTION "ROM Bank $000", ROM0[$0]
 
