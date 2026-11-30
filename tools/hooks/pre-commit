@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Regenerates the sprite glossary (images + wiki/Sprite-Glossary.md) before a commit that
+# touches the identification index, so the wiki assets never silently drift out of sync
+# with it. Requires a local ROM + savestates (tools/sprite_atlas.py needs both, see its
+# docstring) - this only runs locally, never in CI, so that's fine here.
+#
+# One-time setup (not automatic - git doesn't run hooks from a tracked directory unless
+# told to):
+#   git config core.hooksPath tools/hooks
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+changed_index=$(git diff --cached --name-only -- tools/sprite_index.yaml tools/sprite_atlas.py tools/sprite_index.py)
+if [ -z "$changed_index" ]; then
+    exit 0
+fi
+
+echo "pre-commit: tools/sprite_index.yaml (or its reader) changed - regenerating the sprite glossary..."
+
+if [ ! -d .venv ]; then
+    echo "pre-commit: .venv not found - skipping glossary regeneration (see wiki/Building-the-ROM.md for setup)." >&2
+    exit 0
+fi
+
+if [ ! -d scratch/states ]; then
+    echo "pre-commit: scratch/states/ not found - skipping glossary regeneration (nothing to scan)." >&2
+    exit 0
+fi
+
+# shellcheck disable=SC1091
+source .venv/bin/activate
+python3 tools/sprite_atlas.py
+
+echo "pre-commit: glossary regenerated in the wiki checkout - remember to commit+push that"
+echo "            separately (it's a sibling repo, see CLAUDE.md 'Wiki location')."

@@ -20,6 +20,24 @@ git clone git@github.com:soulflyman/cave-noire-decomp.wiki.git ../cave-noire-dec
 `tools/sprite_atlas.py` writes directly into that sibling repo (see `WIKI_ROOT` in the
 script) - it only writes files, it does not commit or push for you.
 
+## Identification index and the glossary pipeline
+
+`tools/sprite_index.yaml` is the single source of truth for terrain/item/monster
+identification (name + confidence) - edit it when something new is identified, not the
+dicts inside `tools/sprite_atlas.py` (it loads from the YAML via `tools/sprite_index.py`,
+as does `tools/gearboy_live.py`'s `CLASS_NAMES`). It's pure text, no ROM bytes, so it's
+also what `.github/workflows/glossary-stats.yml` reads (together with a freshly-rebuilt
+`src/game.sym`) to regenerate `wiki/Glossary-Stats.md` on every push - that workflow needs
+a repo secret `WIKI_DEPLOY_TOKEN` (classic PAT, `repo` scope) to actually push; without it,
+it just logs a warning and skips the push step.
+
+Image generation (`tools/sprite_atlas.py`, needs a local ROM + savestates) stays a local
+step - run `git config core.hooksPath tools/hooks` once to enable a pre-commit hook
+(`tools/hooks/pre-commit`) that re-runs it automatically whenever `sprite_index.yaml` (or
+its reader) changes, so the wiki image assets don't silently drift out of sync with the
+index. The hook only touches the sibling wiki checkout - you still need to commit+push
+that separately.
+
 ## Live play / reverse-engineering with Gearboy MCP
 
 For sessions where we play the game live (not just static disassembly) to verify
