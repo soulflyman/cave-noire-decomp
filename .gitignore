@@ -9,6 +9,7 @@ __pycache__/
 rom/*.gb
 rom/*.ips
 rom/*.gb.ram
+rom/*.state
 
 # Python venv und PyBoy-Explorationsartefakte
 .venv/
