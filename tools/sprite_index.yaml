@@ -1,0 +1,105 @@
+# Canonical identification index for raw terrain/item/monster IDs - the "what do we know
+# this ID means" data, kept separate from *how to render it* (tools/sprite_atlas.py) and
+# *how to play to reach it* (savestates, tools/gearboy_live.py).
+#
+# This file has no pixels and no ROM bytes in it - it's safe to read from anywhere,
+# including CI (see .github/workflows/glossary-stats.yml, which reads this file plus
+# src/game.sym to generate identification statistics without ever touching the ROM).
+#
+# Edit this file when you identify something; tools/sprite_atlas.py reads it to label
+# crops in wiki/Sprite-Glossary.md, and the CI stats workflow reads it to count
+# identified vs. open IDs. It does NOT replace the prose explanations in the wiki - keep
+# those too, and link back to them from `notes` here when there's a longer story.
+#
+# Fields per entry:
+#   name:       short display name (or "Unknown" if not yet identified)
+#   confidence: free text, e.g. "Confirmed", "Confirmed live", "Open", "Unconfirmed"
+#   notes:      optional - short pointer to more detail (e.g. a wiki section name)
+
+terrain:
+  0x00: {name: "Open floor", confidence: "Confirmed"}
+  0x01: {name: "Stone wall, outer corner NW", confidence: "Confirmed (user-reported)"}
+  0x02: {name: "Stone wall, outer corner NE", confidence: "Confirmed (user-reported)"}
+  0x03: {name: "Stone wall, outer corner SW", confidence: "Confirmed (user-reported)"}
+  0x04: {name: "Stone wall, outer corner SE", confidence: "Confirmed (user-reported)"}
+  0x05: {name: "Stone wall, north-facing", confidence: "Confirmed (user-reported)"}
+  0x06: {name: "Stone wall, west-facing", confidence: "Confirmed (user-reported)"}
+  0x07: {name: "Stone wall, south-facing", confidence: "Confirmed (user-reported)"}
+  0x08: {name: "Stone wall, east-facing (plain - not a stairs/trigger tile)", confidence: "Confirmed (user-reported)"}
+  0x09: {name: "Wall (border) - but see the collision caveat", confidence: "Confirmed as common, exact collision rule open"}
+  0x0a: {name: "Stone wall, inner corner SE", confidence: "Confirmed (user-reported)"}
+  0x0b: {name: "Stone wall, inner corner NE", confidence: "Confirmed (user-reported)"}
+  0x0c: {name: "Stone wall, inner corner SW", confidence: "Confirmed (user-reported)"}
+  0x0d: {name: "Stone wall, inner corner NW", confidence: "Confirmed (user-reported)"}
+  0x0e: {name: "Hole - drops to the next floor with fall damage", confidence: "Confirmed live", notes: "Dungeon-Mechanics#holes"}
+  0x0f: {name: "Harmless floor variant", confidence: "Confirmed walkable, no effect"}
+  0x10: {name: "Stairs down", confidence: "Confirmed live"}
+  0x11: {name: "Dungeon exit (Door)", confidence: "Confirmed live", notes: "Dungeon-Mechanics#dungeon-exit-door"}
+  0x15: {name: "Part of the lava-crossing bridge (role vs. $16 not yet pinned down)", confidence: "User-reported"}
+  0x16: {name: "Part of a lava-crossing bridge", confidence: "User-reported, not yet live-tested"}
+  0x17: {name: "Candidate Bridge", confidence: "Unconfirmed - unreachable without crossing lava first"}
+  0x18: {name: "Pillar cap (decoration)", confidence: "Unconfirmed walkability"}
+  0x19: {name: "Lava field (same texture as $1b)", confidence: "Plausible, untested individually"}
+  0x1a: {name: "Lava field (same room/texture cluster as $1b)", confidence: "Plausible, untested individually"}
+  0x1b: {name: "Bridge pillar/pier poking out of lava (deck sits on top; stepping here falls in)", confidence: "Confirmed (user-clarified; matches the movement test's instant HP wipe)"}
+  0x1d: {name: "Floor crack (\"!!\" warning)", confidence: "Confirmed live"}
+  0x1e: {name: "Pillar body (decoration)", confidence: "Unconfirmed walkability"}
+  0x1f: {name: "Unidentified", confidence: "Open"}
+  0x20: {name: "Warp tile", confidence: "Confirmed live", notes: "Dungeon-Mechanics#warp"}
+  0x22: {name: "Fairy Cage", confidence: "Confirmed live", notes: "Dungeon-Mechanics#fairy-cage-confirmed-live-end-to-end"}
+  0x23: {name: "Unidentified - sits behind an unexplained movement block", confidence: "Open"}
+  0x24: {name: "Secret-passage opening (revealed after bumping a hidden wall)", confidence: "Confirmed (user-reported)"}
+  0x25: {name: "Unidentified - ruled out as a secret-passage transition tile (tested: never changed, $c20f stayed 0)", confidence: "Open"}
+
+items:
+  0x01: {name: "Heal (Kaifuku)", confidence: "Confirmed"}
+  0x02: {name: "Cure Poison (Dokukeshi)", confidence: "Confirmed"}
+  0x03: {name: "Fire (Faiyaa) - own targeting cursor, 12 dmg confirmed live", confidence: "Confirmed live"}
+  0x04: {name: "Scans for raw tile $09 (wall)", confidence: "Candidate unclear"}
+  0x05: {name: "Scan state 8 (possibly Ganseki) - ground icon is a generic unidentified scroll", confidence: "Candidate: Ganseki; icon doesn't reveal the real item (user-reported)"}
+  0x06: {name: "Temporary Attack buff", confidence: "Confirmed (likely Kougeki)"}
+  0x07: {name: "Orb", confidence: "Confirmed"}
+  0x08: {name: "Lucky-scaled buff", confidence: "Candidate: Mamori/Lucky, not told apart"}
+  0x09: {name: "Lucky-scaled buff", confidence: "Candidate: Mamori/Lucky, not told apart"}
+  0x0a: {name: "Invisibility (Toumei)", confidence: "Confirmed"}
+  0x0b: {name: "Lucky-scaled buff", confidence: "Candidate: Mamori/Lucky, not told apart"}
+  0x0c: {name: "Scan state 8 (possibly Ganseki/Oriru)", confidence: "Candidate unclear"}
+  0x0d: {name: "Light room (Akari)", confidence: "Confirmed"}
+  0x0e: {name: "Examine all 4 neighbors (possibly Oriru)", confidence: "Candidate: Oriru"}
+  0x12: {name: "+1 Max HP (HP no Moto)", confidence: "Confirmed"}
+  0x13: {name: "Type-targeted monster effect", confidence: "Structurally traced, name unconfirmed"}
+  0x14: {name: "Fairy Cage key (Kagi)", confidence: "Confirmed live", notes: "Dungeon-Mechanics#fairy-cage-confirmed-live-end-to-end"}
+  0x18: {name: "Sword +1 (Mahou no Ken)", confidence: "Confirmed"}
+  0x19: {name: "Sword +2", confidence: "Confirmed"}
+  0x1a: {name: "Sword +3", confidence: "Confirmed"}
+  0x1b: {name: "Sword +5 (Densetsu no Ken)", confidence: "Confirmed"}
+  0x1c: {name: "Shield +1", confidence: "Confirmed"}
+  0x1d: {name: "Shield +2", confidence: "Confirmed"}
+  0x1e: {name: "Shield +3", confidence: "Confirmed"}
+  0x1f: {name: "Shield +5", confidence: "Confirmed"}
+  0x20: {name: "Self-upgrading item (-> $21)", confidence: "Structurally traced, name unconfirmed"}
+
+# Keyed by "type,class" (both hex-or-decimal ints accepted) since the glossary groups
+# sightings that way - but see Monster-System.md: CLASS, not type, is what actually
+# determines species. `class_names` below is the real species lookup (class -> name);
+# the per-(type,class) entries exist to carry sighting-specific notes/confidence.
+monsters:
+  "0x01,6": {name: "Crab", confidence: "Confirmed", notes: "cursor-overlap capture, see sprite_atlas UI_SELECTOR_TILES"}
+  "0x02,6": {name: "Crab", confidence: "Confirmed", notes: "confirms class not type tracks species"}
+  "0x02,4": {name: "Barokusu (rock-like, does not move at all)", confidence: "Confirmed (user-reported)"}
+  "0x01,4": {name: "Barokusu (rock-like, does not move at all)", confidence: "Confirmed (user-reported)"}
+  "0x03,3": {name: "Tarantula - can inflict Poison on hit", confidence: "Confirmed live", notes: "Combat-System#poison-status-confirmed-live"}
+  "0x01,5": {name: "Skeleton with sickle (\"Death\")", confidence: "Confirmed (user-reported)"}
+  "0x01,19": {name: "Minotaur", confidence: "Confirmed (user-reported)"}
+  "0x03,19": {name: "Minotaur", confidence: "Confirmed (user-reported)"}
+  "0x03,18": {name: "Pester (ペスター) - the 2-tile-wide monster", confidence: "Confirmed (user-reported)"}
+  "0x01,22": {name: "Fog-of-war \"glowing eyes\" placeholder (not a distinct species)", confidence: "Confirmed (user-reported)"}
+
+class_names:
+  3: "Tarantula"
+  4: "Barokusu"
+  5: "Skeleton (\"Death\")"
+  6: "Crab"
+  18: "Pester"
+  19: "Minotaur"
+  22: "(fog-of-war eye-pair, not a real monster)"

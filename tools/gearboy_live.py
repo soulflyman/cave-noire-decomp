@@ -28,6 +28,7 @@ from tile_grid import (  # noqa: E402
     read_sprite_cells,
     read_viewport_grid,
 )
+import sprite_index  # noqa: E402
 
 MCP_URL = "http://localhost:7777/mcp"
 HEADERS = {
@@ -42,16 +43,9 @@ AREA_WRAM = 6
 AREA_OAM = 7
 
 # Species tracks with class, not type (see wiki/Monster-System.md "Type is not a
-# reliable species indicator"). Keep in sync with sprite_atlas.py's MONSTER_NAMES.
-CLASS_NAMES = {
-    3: "Tarantula",
-    4: "Barokusu (stationary)",
-    5: 'Skeleton ("Death")',
-    6: "Crab",
-    18: "Pester (2-tile)",
-    19: "Minotaur",
-    22: "(fog-of-war eye-pair, not a real monster)",
-}
+# reliable species indicator"). Loaded from tools/sprite_index.yaml - the single source
+# of truth shared with sprite_atlas.py and the glossary-stats CI workflow.
+CLASS_NAMES = sprite_index.class_names()
 
 # $c125 main dispatcher states identified so far - see wiki/Dungeon-Mechanics.md
 C125_NAMES = {

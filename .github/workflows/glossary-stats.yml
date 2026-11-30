@@ -1,0 +1,75 @@
+name: Glossary stats
+
+# Regenerates wiki/Glossary-Stats.md from two sources that never touch the copyrighted
+# ROM: src/game.sym (rebuilt here from source via the public RGBDS toolchain - the ROM
+# file itself is gitignored and never checked out) and tools/sprite_index.yaml (pure
+# identification text, no pixels). See CLAUDE.md and tools/sprite_index.yaml's header
+# comment for the full rationale.
+#
+# Requires a repo secret WIKI_DEPLOY_TOKEN: a GitHub Personal Access Token (classic,
+# `repo` scope) with push access to this repository - the default GITHUB_TOKEN cannot
+# write to the wiki. Add it under Settings -> Secrets and variables -> Actions.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/bank_*.asm"
+      - "tools/sprite_index.yaml"
+      - "tools/generate_glossary_stats.py"
+  workflow_dispatch: {}
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main repo
+        uses: actions/checkout@v4
+
+      - name: Install RGBDS
+        run: |
+          curl -sL https://github.com/gbdev/rgbds/releases/download/v1.0.4/rgbds-linux-x86_64.tar.xz -o rgbds.tar.xz
+          mkdir -p rgbds
+          tar -xf rgbds.tar.xz -C rgbds
+          echo "$GITHUB_WORKSPACE/rgbds" >> "$GITHUB_PATH"
+
+      - name: Build (generates src/game.sym - no ROM needed, built from source)
+        run: |
+          cd src
+          make
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python deps
+        run: pip install pyyaml
+
+      - name: Generate stats page
+        run: |
+          python3 tools/generate_glossary_stats.py \
+            --sym src/game.sym \
+            --commit "${{ github.sha }}" \
+            --out Glossary-Stats.md
+
+      - name: Push to wiki
+        env:
+          WIKI_DEPLOY_TOKEN: ${{ secrets.WIKI_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$WIKI_DEPLOY_TOKEN" ]; then
+            echo "::warning::WIKI_DEPLOY_TOKEN not set - skipping wiki push. Add a repo secret (classic PAT, 'repo' scope) to enable this step."
+            exit 0
+          fi
+          git clone "https://x-access-token:${WIKI_DEPLOY_TOKEN}@github.com/${{ github.repository }}.wiki.git" wiki
+          cp Glossary-Stats.md wiki/Glossary-Stats.md
+          cd wiki
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet; then
+            echo "No changes to Glossary-Stats.md"
+            exit 0
+          fi
+          git add Glossary-Stats.md
+          git commit -m "Regenerate Glossary-Stats.md (commit ${{ github.sha }})"
+          git push

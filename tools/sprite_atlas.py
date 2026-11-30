@@ -31,6 +31,7 @@ from pyboy import PyBoy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tile_grid import read_viewport_grid, OAM_BASE  # noqa: E402
+import sprite_index  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ROM = PROJECT_ROOT / "rom" / "Cave Noire (Japan).gb"
@@ -42,97 +43,14 @@ GLOSSARY_PATH = WIKI_ROOT / "Sprite-Glossary.md"
 SCALE = 4  # upscale factor for the cropped 16x16 cell images, so they're visible in a table
 
 # ---------------------------------------------------------------------------
-# Identification tables - kept in sync by hand with the prose in the other wiki pages.
-# "name" is shown in the glossary; "confidence" is free text.
+# Identification tables - loaded from tools/sprite_index.yaml, the single source of truth
+# shared with tools/gearboy_live.py and the glossary-stats CI workflow. Edit that file to
+# add/update an identification, not these names.
 # ---------------------------------------------------------------------------
 
-TERRAIN_NAMES = {
-    0x00: ("Open floor", "Confirmed"),
-    0x01: ("Stone wall, outer corner NW", "Confirmed (user-reported)"),
-    0x02: ("Stone wall, outer corner NE", "Confirmed (user-reported)"),
-    0x03: ("Stone wall, outer corner SW", "Confirmed (user-reported)"),
-    0x04: ("Stone wall, outer corner SE", "Confirmed (user-reported)"),
-    0x05: ("Stone wall, north-facing", "Confirmed (user-reported)"),
-    0x06: ("Stone wall, west-facing", "Confirmed (user-reported)"),
-    0x07: ("Stone wall, south-facing", "Confirmed (user-reported)"),
-    0x08: ("Stone wall, east-facing (plain - not a stairs/trigger tile)", "Confirmed (user-reported)"),
-    0x09: ("Wall (border) - but see the collision caveat", "Confirmed as common, exact collision rule open"),
-    0x0a: ("Stone wall, inner corner SE", "Confirmed (user-reported)"),
-    0x0b: ("Stone wall, inner corner NE", "Confirmed (user-reported)"),
-    0x0c: ("Stone wall, inner corner SW", "Confirmed (user-reported)"),
-    0x0d: ("Stone wall, inner corner NW", "Confirmed (user-reported)"),
-    0x0e: ("Hole (with overhanging foliage from the tile above)", "Confirmed (user-reported)"),
-    0x10: ("Stairs down", "Confirmed live"),
-    0x1b: ("Bridge pillar/pier poking out of lava (deck sits on top; stepping here falls in)", "Confirmed (user-clarified; matches the movement test's instant HP wipe)"),
-    0x1d: ("Floor crack (\"!!\" warning)", "Confirmed live"),
-    0x15: ("Part of the lava-crossing bridge (role vs. $16 not yet pinned down)", "User-reported"),
-    0x19: ("Lava field (same texture as $1b)", "Plausible, untested individually"),
-    0x1a: ("Lava field (same room/texture cluster as $1b)", "Plausible, untested individually"),
-    0x25: ("Unidentified - ruled out as a secret-passage transition tile (tested: never changed, $c20f stayed 0)", "Open"),
-    0x16: ("Part of a lava-crossing bridge", "User-reported, not yet live-tested"),
-    0x17: ("Candidate Bridge", "Unconfirmed - unreachable without crossing lava first"),
-    0x22: ("Fairy Cage", "Confirmed live (visual match + Fairy-quest HUD)"),
-    0x11: ("Dungeon exit (Door)", "Confirmed (user-reported, corroborated via quest-progress check)"),
-    0x24: ("Secret-passage opening (revealed after bumping a hidden wall)", "Confirmed (user-reported)"),
-    0x0f: ("Harmless floor variant", "Confirmed walkable, no effect"),
-    0x18: ("Pillar cap (decoration)", "Unconfirmed walkability"),
-    0x1e: ("Pillar body (decoration)", "Unconfirmed walkability"),
-    0x1f: ("Unidentified", "Open"),
-    0x20: ("Unidentified", "Open - test inconclusive, see Open Questions"),
-    0x23: ("Unidentified - sits behind an unexplained movement block", "Open"),
-}
-
-ITEM_NAMES = {
-    0x01: ("Heal (Kaifuku)", "Confirmed"),
-    0x02: ("Cure Poison (Dokukeshi)", "Confirmed"),
-    0x03: ("Fire (Faiyaa)", "Confirmed"),
-    0x04: ("Scans for raw tile $09 (wall)", "Candidate unclear"),
-    0x05: ("Scan state 8 (possibly Ganseki) - ground icon is a generic unidentified scroll", "Candidate: Ganseki; icon doesn't reveal the real item (user-reported)"),
-    0x06: ("Temporary Attack buff", "Confirmed (likely Kougeki)"),
-    0x07: ("Orb", "Confirmed"),
-    0x08: ("Lucky-scaled buff", "Candidate: Mamori/Lucky, not told apart"),
-    0x09: ("Lucky-scaled buff", "Candidate: Mamori/Lucky, not told apart"),
-    0x0a: ("Invisibility (Toumei)", "Confirmed"),
-    0x0b: ("Lucky-scaled buff", "Candidate: Mamori/Lucky, not told apart"),
-    0x0c: ("Scan state 8 (possibly Ganseki/Oriru)", "Candidate unclear"),
-    0x0d: ("Light room (Akari)", "Confirmed"),
-    0x0e: ("Examine all 4 neighbors (possibly Oriru)", "Candidate: Oriru"),
-    0x12: ("+1 Max HP (HP no Moto)", "Confirmed"),
-    0x13: ("Type-targeted monster effect", "Structurally traced, name unconfirmed"),
-    0x14: ("Fairy Cage key (Kagi)", "Confirmed (static), not live-tested"),
-    0x18: ("Sword +1 (Mahou no Ken)", "Confirmed"),
-    0x19: ("Sword +2", "Confirmed"),
-    0x1a: ("Sword +3", "Confirmed"),
-    0x1b: ("Sword +5 (Densetsu no Ken)", "Confirmed"),
-    0x1c: ("Shield +1", "Confirmed"),
-    0x1d: ("Shield +2", "Confirmed"),
-    0x1e: ("Shield +3", "Confirmed"),
-    0x1f: ("Shield +5", "Confirmed"),
-    0x20: ("Self-upgrading item (-> $21)", "Structurally traced, name unconfirmed"),
-}
-
-MONSTER_NAMES = {
-    (0x01, 6): ("Crab - this capture was taken mid combat-target-selection, so the "
-                "target-selector cursor (VRAM tiles `$2c`/`$2e`) would otherwise land in "
-                "the same cell; explicitly excluded from this crop (see "
-                "`UI_SELECTOR_TILES`) so this shows only the crab itself, not the cursor "
-                "blinking on top of it - see \"UI overlay / cursor sprites\" below for "
-                "that sprite in isolation", "Confirmed"),
-    (0x02, 6): ("Crab - another confirmation that class, not type, tracks species (same "
-                "class as $01/6 above, different type byte)", "Confirmed"),
-    (0x02, 4): ("Barokusu (rock-like, does not move at all)", "Confirmed (user-reported)"),
-    (0x01, 4): ("Barokusu (rock-like, does not move at all)", "Confirmed (user-reported) - "
-                "same class as $02/4 above, different type byte: species tracks with class, not type"),
-    (0x03, 3): ("Tarantula", "Confirmed"),
-    (0x01, 5): ("Skeleton with sickle (\"Death\")", "Confirmed (user-reported)"),
-    (0x01, 19): ("Minotaur", "Confirmed (user-reported)"),
-    (0x03, 19): ("Minotaur", "Confirmed (user-reported) - same class as $01/19, different type"),
-    (0x03, 18): ("Pester (ペスター) - the 2-tile-wide monster", "Confirmed (user-reported)"),
-    (0x01, 22): ("Not a distinct species - the darkness/fog-of-war \"glowing eyes\" "
-                 "placeholder sprite shown for any hidden monster (see "
-                 "[Dungeon Mechanics](Dungeon-Mechanics) \"Darkness / torch visibility\")",
-                 "Confirmed (user-reported) - resolves the old 'non-monster entry' mystery for class 22"),
-}
+TERRAIN_NAMES = sprite_index.terrain_names()
+ITEM_NAMES = sprite_index.item_names()
+MONSTER_NAMES = sprite_index.monster_names()
 
 # Hand-curated UI screenshots - not auto-scanned (they live in specific $c125 menu states,
 # not the dungeon tile grid or monster array). Images are pre-placed in
