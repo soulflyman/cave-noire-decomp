@@ -29,7 +29,7 @@
 - `src/` enthält rohes mgbdis-Disassembly der japanischen Original-ROM (`rom/Cave Noire (Japan).gb`)
 - `make` in `src/` baut bit-identisch (MD5 `10d92861e262069ce31559e12b927aa0`)
 - Noch keine Code/Daten-Trennung (kein `.sym`-File) — mgbdis v3.0 hat **kein** `--cdl`-Flag
-  entgegen der Annahme in `brainstorming.md`. SameBoy hat ebenfalls keine CDL-Funktion (Quellcode geprüft).
+  entgegen einer früheren Annahme. SameBoy hat ebenfalls keine CDL-Funktion (Quellcode geprüft).
   Mgbdis nutzt stattdessen ein eigenes `.sym`-Format mit `.code`/`.data`/`.text`/`.image`-Blöcken,
   die man manuell oder über Matt Curries Web-Emulator "Beaten Dying Moon" erzeugt.
 - Entscheidung: Code/Daten-Trennung vorerst zurückgestellt, stattdessen inkrementelle
