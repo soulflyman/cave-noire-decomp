@@ -66,10 +66,10 @@ jobs:
           cd wiki
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet; then
+          git add Glossary-Stats.md
+          if git diff --cached --quiet; then
             echo "No changes to Glossary-Stats.md"
             exit 0
           fi
-          git add Glossary-Stats.md
           git commit -m "Regenerate Glossary-Stats.md (commit ${{ github.sha }})"
           git push
