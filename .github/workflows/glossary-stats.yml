@@ -1,10 +1,11 @@
 name: Glossary stats
 
-# Regenerates wiki/Glossary-Stats.md from two sources that never touch the copyrighted
-# ROM: src/game.sym (rebuilt here from source via the public RGBDS toolchain - the ROM
-# file itself is gitignored and never checked out) and tools/sprite_index.yaml (pure
-# identification text, no pixels). See CLAUDE.md and tools/sprite_index.yaml's header
-# comment for the full rationale.
+# Regenerates wiki/Statistics.md from sources that never touch the copyrighted ROM:
+# src/game.sym + src/bank_000.asm/bank_001.asm (rebuilt/read here from source via the
+# public RGBDS toolchain - the ROM file itself is gitignored and never checked out) and
+# tools/sprite_index.yaml (pure identification text, no pixels). See CLAUDE.md and
+# tools/sprite_index.yaml's/generate_glossary_stats.py's header comments for the full
+# rationale.
 #
 # Requires a repo secret WIKI_DEPLOY_TOKEN: a GitHub Personal Access Token (classic,
 # `repo` scope) with push access to this repository - the default GITHUB_TOKEN cannot
@@ -50,8 +51,9 @@ jobs:
         run: |
           python3 tools/generate_glossary_stats.py \
             --sym src/game.sym \
+            --src-dir src \
             --commit "${{ github.sha }}" \
-            --out Glossary-Stats.md
+            --out Statistics.md
 
       - name: Push to wiki
         env:
@@ -62,14 +64,14 @@ jobs:
             exit 0
           fi
           git clone "https://x-access-token:${WIKI_DEPLOY_TOKEN}@github.com/${{ github.repository }}.wiki.git" wiki
-          cp Glossary-Stats.md wiki/Glossary-Stats.md
+          cp Statistics.md wiki/Statistics.md
           cd wiki
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add Glossary-Stats.md
+          git add Statistics.md
           if git diff --cached --quiet; then
-            echo "No changes to Glossary-Stats.md"
+            echo "No changes to Statistics.md"
             exit 0
           fi
-          git commit -m "Regenerate Glossary-Stats.md (commit ${{ github.sha }})"
+          git commit -m "Regenerate Statistics.md (commit ${{ github.sha }})"
           git push

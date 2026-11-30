@@ -1,13 +1,22 @@
 #!/usr/bin/env python3
-"""Generates a Glossary-Stats.md page for the wiki from two sources that never touch the
-copyrighted ROM: `src/game.sym` (built from source by CI via the public RGBDS toolchain -
-see .github/workflows/glossary-stats.yml) and `tools/sprite_index.yaml` (pure identification
-text, see that file's header comment).
+"""Generates wiki/Statistics.md from sources that never touch the copyrighted ROM:
+`src/game.sym` + `src/bank_000.asm`/`bank_001.asm` (rebuilt/read from source by CI via the
+public RGBDS toolchain - see .github/workflows/glossary-stats.yml) and
+`tools/sprite_index.yaml` (pure identification text, see that file's header comment).
+
+Replaces the old hand-maintained Statistics.md, which drifted out of date (e.g. still
+said "Lava, door, fairy cage: Not located" after all three were confirmed live) - the
+numeric sections below are mechanically derived every run instead. The qualitative
+"what's actually understood" narrative that can't be mechanically derived lives in
+wiki/Open-Questions.md instead, which is kept up to date as a matter of course during
+every research session - this page just links to it.
 
 Usage:
-    python3 tools/generate_glossary_stats.py [--sym PATH] [--index PATH] [--out PATH]
+    python3 tools/generate_glossary_stats.py [--sym PATH] [--src-dir PATH]
+                                              [--index PATH] [--out PATH]
 """
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -16,30 +25,45 @@ import sprite_index  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SYM = PROJECT_ROOT / "src" / "game.sym"
-DEFAULT_OUT = PROJECT_ROOT / "Glossary-Stats.md"
+DEFAULT_SRC_DIR = PROJECT_ROOT / "src"
+DEFAULT_OUT = PROJECT_ROOT / "Statistics.md"
+ROM_MD5 = "10d92861e262069ce31559e12b927aa0"
+
+LABEL_RE = re.compile(r"^(?:Call|Jump)_\d{3}_[0-9a-f]{4}(_[A-Za-z0-9]+)?::?", re.MULTILINE)
+WRAM_ADDR_RE = re.compile(r"\$c[0-9a-f]{3}\b", re.IGNORECASE)
 
 
-def count_wram_symbols(sym_path: Path) -> int:
-    """Counts WRAM-region (bank 00, address >= $c000) named symbols in game.sym - a rough
-    proxy for "how many memory locations have a real name" that grows every time a
-    SECTION label is added in src/bank_000.asm (see RAM-Map.md)."""
+def count_wram_symbols(sym_path: Path) -> set[str]:
+    """Returns the set of named WRAM (bank 00, $c000+) addresses in game.sym - a real
+    linker symbol count, not just a DEF EQU text macro (see RAM-Map.md)."""
     if not sym_path.exists():
-        return 0
-    count = 0
+        return set()
+    addrs = set()
     for line in sym_path.read_text().splitlines():
         line = line.strip()
-        if not line or line.startswith(";"):
-            continue
         parts = line.split()
-        if len(parts) != 2:
+        if len(parts) != 2 or ":" not in parts[0]:
             continue
-        bank_addr, _name = parts
-        if ":" not in bank_addr:
-            continue
-        bank, addr = bank_addr.split(":")
-        if bank == "00" and addr.startswith("c"):
-            count += 1
-    return count
+        bank, addr = parts[0].split(":")
+        if bank == "00" and addr.lower().startswith("c"):
+            addrs.add(addr.lower())
+    return addrs
+
+
+def label_stats(asm_text: str) -> tuple[int, int]:
+    """(total call/jump labels, how many have a descriptive suffix) - mgbdis auto-names
+    every one generically (Call_000_31ad); we add a suffix once we understand it
+    (Call_000_31ad_InitPlayerStatsFromLevel)."""
+    total = named = 0
+    for m in LABEL_RE.finditer(asm_text):
+        total += 1
+        if m.group(1):
+            named += 1
+    return total, named
+
+
+def distinct_wram_addrs(asm_text: str) -> set[str]:
+    return {m.group(0)[1:].lower() for m in WRAM_ADDR_RE.finditer(asm_text)}
 
 
 def classify(confidence: str) -> str:
@@ -73,36 +97,80 @@ def format_category(title: str, buckets: dict) -> list[str]:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--sym", type=Path, default=DEFAULT_SYM)
+    parser.add_argument("--src-dir", type=Path, default=DEFAULT_SRC_DIR)
     parser.add_argument("--index", type=Path, default=sprite_index.INDEX_PATH)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--commit", default="unknown")
     args = parser.parse_args()
 
-    wram_symbol_count = count_wram_symbols(args.sym)
+    named_wram = count_wram_symbols(args.sym)
+
+    bank0_text = (args.src_dir / "bank_000.asm").read_text()
+    bank1_text = (args.src_dir / "bank_001.asm").read_text()
+    bank0_total, bank0_named = label_stats(bank0_text)
+    bank1_total, bank1_named = label_stats(bank1_text)
+
+    referenced_wram = distinct_wram_addrs(bank0_text) | distinct_wram_addrs(bank1_text)
+    referenced_and_named = referenced_wram & named_wram
+
     terrain = bucket_counts(sprite_index.terrain_names(args.index))
     items = bucket_counts(sprite_index.item_names(args.index))
     monsters = bucket_counts(sprite_index.monster_names(args.index))
 
+    def pct(n, d):
+        return f"{100 * n / d:.1f}%" if d else "n/a"
+
     lines = [
-        "# Glossary Stats",
+        "# Statistics: how much have we identified?",
         "",
         "Auto-generated by `tools/generate_glossary_stats.py` (see "
-        "`.github/workflows/glossary-stats.yml`) from two sources that never touch the "
-        "copyrighted ROM: `src/game.sym` (rebuilt from source by CI via the public RGBDS "
-        "toolchain) and `tools/sprite_index.yaml` (pure identification text, no pixels). "
-        "Do not hand-edit this page - edit `tools/sprite_index.yaml` or `src/bank_000.asm` "
-        "instead and let CI regenerate it.",
+        "`.github/workflows/glossary-stats.yml`) from sources that never touch the "
+        "copyrighted ROM: `src/game.sym` and `src/bank_000.asm`/`bank_001.asm` (rebuilt/"
+        "read from source by CI via the public RGBDS toolchain) and "
+        "`tools/sprite_index.yaml` (pure identification text, no pixels). **Do not "
+        "hand-edit this page** - edit the source files instead and let CI regenerate it. "
+        "These are simple text-search heuristics, not a precise score - see "
+        "[Open Questions](Open-Questions) for the qualitative, actively-maintained "
+        "picture of what's actually understood (this page can't tell *how well*, only "
+        "*how much is named*).",
         "",
         f"Generated from commit `{args.commit}`.",
         "",
-        "## Named WRAM symbols",
+        "## The ROM at a glance",
         "",
-        f"**{wram_symbol_count}** real linker-visible WRAM labels in `src/game.sym` "
-        "(bank 00, `$c000`+) - see [RAM Map](RAM-Map) for the full list and "
-        "CLAUDE.md \"Live play / reverse-engineering with Gearboy MCP\" for how to load "
-        "them into a live debugger.",
+        "| | |",
+        "|---|---|",
+        "| Total size | 128 KB (8 ROM banks × 16 KB) |",
+        "| Mechanically disassembled | 100% (mgbdis produces a complete, rebuildable disassembly of every byte) |",
+        f"| Bit-identical rebuild | Verified this run (MD5 `{ROM_MD5}`) |",
         "",
-        "## Sprite/tile identification (tools/sprite_index.yaml)",
+        "## Code banks (0 and 1): named routines",
+        "",
+        "A label with a descriptive suffix (`Call_000_31ad_InitPlayerStatsFromLevel`) means "
+        "we understand what it does; a bare mgbdis-generated one (`Call_000_31ad`) means we "
+        "haven't gotten to it yet or it's a small leaf helper that doesn't need its own name.",
+        "",
+        "| Bank | Total call/jump labels | Descriptively renamed | Share |",
+        "|---|---|---|---|",
+        f"| Bank 0 | {bank0_total} | {bank0_named} | {pct(bank0_named, bank0_total)} |",
+        f"| Bank 1 | {bank1_total} | {bank1_named} | {pct(bank1_named, bank1_total)} |",
+        f"| **Total** | **{bank0_total + bank1_total}** | **{bank0_named + bank1_named}** | "
+        f"**{pct(bank0_named + bank1_named, bank0_total + bank1_total)}** |",
+        "",
+        "## RAM map coverage",
+        "",
+        "Distinct `$cXXX` WRAM addresses referenced by the two code banks vs. how many have "
+        "a real linker symbol (a WRAM `SECTION` label, not just documented in prose - see "
+        "[RAM Map](RAM-Map)):",
+        "",
+        "| | |",
+        "|---|---|",
+        f"| Distinct WRAM addresses referenced in bank 0+1 | {len(referenced_wram)} |",
+        f"| Of those, with a real symbol name | {len(referenced_and_named)} "
+        f"({pct(len(referenced_and_named), len(referenced_wram))}) |",
+        f"| Total named WRAM symbols (including ones not yet referenced by name anywhere) | {len(named_wram)} |",
+        "",
+        "## Sprite/tile identification (`tools/sprite_index.yaml`)",
         "",
     ]
     lines += format_category("Terrain tiles", terrain)

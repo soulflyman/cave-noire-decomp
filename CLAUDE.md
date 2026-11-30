@@ -31,7 +31,7 @@ identification (name + confidence) - edit it when something new is identified, n
 dicts inside `tools/sprite_atlas.py` (it loads from the YAML via `tools/sprite_index.py`,
 as does `tools/gearboy_live.py`'s `CLASS_NAMES`). It's pure text, no ROM bytes, so it's
 also what `.github/workflows/glossary-stats.yml` reads (together with a freshly-rebuilt
-`src/game.sym`) to regenerate `wiki/Glossary-Stats.md` on every push - that workflow needs
+`src/game.sym`) to regenerate `wiki/Statistics.md` on every push - that workflow needs
 a repo secret `WIKI_DEPLOY_TOKEN` (classic PAT, `repo` scope) to actually push; without it,
 it just logs a warning and skips the push step.
 
