@@ -26,7 +26,7 @@ terrain:
   0x06: {name: "Stone wall, west-facing", confidence: "Confirmed (user-reported)"}
   0x07: {name: "Stone wall, south-facing", confidence: "Confirmed (user-reported)"}
   0x08: {name: "Stone wall, east-facing (plain - not a stairs/trigger tile)", confidence: "Confirmed (user-reported)"}
-  0x09: {name: "Wall (border) - but see the collision caveat", confidence: "Confirmed as common, exact collision rule open"}
+  0x09: {name: "Wall (border) - visually a wall but walkable in a lava-room corridor (live-tested on B1F quest 4/level 2, floor border strip)", confidence: "Confirmed walkable in that context; general collision rule still open"}
   0x0a: {name: "Stone wall, inner corner SE", confidence: "Confirmed (user-reported)"}
   0x0b: {name: "Stone wall, inner corner NE", confidence: "Confirmed (user-reported)"}
   0x0c: {name: "Stone wall, inner corner SW", confidence: "Confirmed (user-reported)"}
@@ -35,15 +35,16 @@ terrain:
   0x0f: {name: "Harmless floor variant", confidence: "Confirmed walkable, no effect"}
   0x10: {name: "Stairs down", confidence: "Confirmed live"}
   0x11: {name: "Dungeon exit (Door)", confidence: "Confirmed live", notes: "Dungeon-Mechanics#dungeon-exit-door"}
-  0x15: {name: "Part of the lava-crossing bridge (role vs. $16 not yet pinned down)", confidence: "User-reported"}
-  0x16: {name: "Part of a lava-crossing bridge", confidence: "User-reported, not yet live-tested"}
-  0x17: {name: "Candidate Bridge", confidence: "Unconfirmed - unreachable without crossing lava first"}
+  0x14: {name: "Fairy Cage key (Kagi) lying on the floor - picked up on contact, tile reverts to open floor; same id as inventory item $14. Each pickup takes its own inventory slot (seen two $14 keys in separate slots simultaneously) rather than incrementing a shared counter", confidence: "Confirmed live"}
+  0x15: {name: "Part of a lava-crossing bridge", confidence: "Confirmed live - walked onto it, no HP loss"}
+  0x16: {name: "Part of a lava-crossing bridge", confidence: "Confirmed live - walked onto it, no HP loss"}
+  0x17: {name: "Part of a lava-crossing bridge", confidence: "Confirmed live - walked onto it, no HP loss"}
   0x18: {name: "Pillar cap (decoration)", confidence: "Unconfirmed walkability"}
-  0x19: {name: "Lava field (same texture as $1b)", confidence: "Plausible, untested individually"}
+  0x19: {name: "Lava field (same texture as $1b) - lethal; once stepped on, movement input stops registering and HP drains to 0 (not escapable)", confidence: "Confirmed live (twice) - stood on it by accident both times, HP drained 10->0, game over"}
   0x1a: {name: "Lava field (same room/texture cluster as $1b)", confidence: "Plausible, untested individually"}
   0x1b: {name: "Bridge pillar/pier poking out of lava (deck sits on top; stepping here falls in)", confidence: "Confirmed (user-clarified; matches the movement test's instant HP wipe)"}
   0x1d: {name: "Floor crack (\"!!\" warning)", confidence: "Confirmed live"}
-  0x1e: {name: "Pillar body (decoration)", confidence: "Unconfirmed walkability"}
+  0x1e: {name: "Pillar body (decoration)", confidence: "Confirmed live - solid, blocks movement (no HP loss, just can't step on it)"}
   0x1f: {name: "Unidentified", confidence: "Open"}
   0x20: {name: "Warp tile", confidence: "Confirmed live", notes: "Dungeon-Mechanics#warp"}
   0x22: {name: "Fairy Cage", confidence: "Confirmed live", notes: "Dungeon-Mechanics#fairy-cage-confirmed-live-end-to-end"}
