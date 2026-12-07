@@ -43,6 +43,11 @@ the disassembly) uses two complementary emulators, both driven by Python under `
 name) both `sprite_atlas.py` and `gearboy_live.py` read from - edit it when something new
 is identified, not the scripts themselves.
 
+`tools/find_misdecoded_regions.py` is a static-only scanner (no ROM/savestates needed)
+that flags byte ranges in `src/bank_*.asm` mgbdis disassembled as bogus code when they're
+actually inline jump-table data - see wiki/Known-Disassembly-Artifacts.md for what it
+found and why the detection rule is reliable.
+
 `tools/openrouter_assist.py` is an optional single-shot helper that delegates small,
 well-scoped static-analysis sub-tasks (e.g. summarizing one disassembly snippet) to a
 cheaper model via the [OpenRouter](https://openrouter.ai) API, with Claude staying the
