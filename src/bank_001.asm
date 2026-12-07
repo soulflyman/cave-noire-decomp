@@ -3256,8 +3256,10 @@ Call_001_518a:
 ; long-mysterious "$c125 state 7/8/9" chain from earlier in this project's history, which
 ; turned out to be an item effect, not a passive mechanic). Its continuation (gated on
 ; current floor < some max-floor-like limit at $c104/$c114) clears any hole/lava overlay
-; via the same Call_001_4fe7 $05 uses, then writes raw tile $10 (confirmed Stairs) into
-; the room grid - confirmed Oriru, same strength of evidence as $05/Ganseki below. $14
+; via the same Call_001_4fe7 $05 uses, then writes raw tile $10 (confirmed Stairs) through
+; a pointer carried unchanged from several calls earlier (not traced to its origin, so
+; "room grid" is inferred, not directly observed like $05's write) - strong candidate for
+; Oriru, but not confirmed to the same standard as $05/Ganseki below. $14
 ; (Kagi) scans for raw tile $22 instead - strongly implying raw tile $22 is the Fairy
 ; Cage. $05 only checks the single facing cell (not all 4): if it has a hole/lava overlay,
 ; Call_001_4fe7 clears that overlay and paints a replacement tile from the $d600 table

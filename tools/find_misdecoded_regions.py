@@ -2,23 +2,42 @@
 """Deterministic scanner for likely-misdecoded raw-data regions in src/bank_*.asm.
 
 mgbdis disassembles every byte in a bank linearly, including bytes that are actually
-data (sprite tiles, jump tables, string tables) rather than code - these come out as
-a run of nonsense instructions. Two reliable signatures for this, both previously found
-by hand in this project (see wiki/Quest-System.md, wiki/Item-System.md,
-wiki/Dungeon-Mechanics.md "Ambiguous labels in bank_002.asm"):
+data (inline jump tables) rather than code - these come out as a run of nonsense
+instructions. The reliable signature for this, confirmed by hand multiple times in this
+project (see wiki/Quest-System.md, wiki/Item-System.md): `rst RST_00` is, by this ROM's
+own convention, always a computed-jump trampoline (`RST_28` is a different, unrelated
+"hl += a" idiom and is NOT followed by data, so it's deliberately excluded here) - so
+every byte immediately after it is guaranteed to be inline jump-table data, never
+reachable code, up to wherever the table's own entries end.
 
-1. Anything immediately following `rst RST_00` is an inline computed-jump table (by
-   convention in this ROM - `RST_28` is a different, unrelated "hl += a" idiom and is
-   NOT followed by data, so it's deliberately excluded here), never real code.
-2. A labeled instruction block where every single incoming jr/jp/call reference to it
-   originates from inside its own small byte range, AND the instruction right before it
-   is an unconditional terminator (ret/reti/unconditional jp/jr) - i.e. normal control
-   flow can't fall into it either. These are "island" labels: disassembly artifacts, not
-   reachable code (confirmed pattern for jr_002_6e0d/jr_002_6e39).
+Finding that end point precisely needs two different strategies, in priority order:
+
+1. **Mask bound (hard fact).** When the instruction immediately before `rst RST_00` is
+   `and $NN`, the dispatch index can only ever be one of NN+1 values, so the table has
+   *exactly* that many 2-byte entries - no more, no fewer, regardless of what the bytes
+   after it look like. This is the most reliable bound available and overrides anything
+   else when present.
+2. **Forward-pointer decode (heuristic).** Otherwise, decode the table as little-endian
+   16-bit words and track the smallest in-range, forward-pointing target seen so far:
+   when handlers are laid out directly after the table, its own entries point at exactly
+   that boundary. This works for the project's three previously hand-verified cases, but
+   is NOT reliable in general - it can walk arbitrarily far past the real end if the
+   first several words of whatever non-table data follows (graphics, unrelated code,
+   another table's entries) happen to coincidentally look like a plausible forward
+   address. Confirmed failure modes found while building this: bank_001 $4875 (a real
+   4-entry `and $03` table that the forward-decode alone stretched to 88 bytes before the
+   mask-bound check was added) and large runs in bank_004/bank_005 that back onto
+   non-code data. For this reason, any forward-decoded region bigger than the largest
+   entry count seen anywhere with a hard mask bound in this codebase is reported
+   separately as "oversized, needs manual review" rather than asserted as fact.
+
+Self-tested against three cases already traced and documented by hand this session:
+bank 1 $6199 (quest-target dispatch, 5 entries), $519c (item-use dispatch, 31 entries),
+$4128 ($c540 effect-subtype dispatch, 6 entries). Run this script directly to check the
+self-test passes before trusting its output on anything else.
 
 This script only flags candidates - it does not edit the .asm files. Review each hit
-before treating it as confirmed (cross-bank `jp`/`call` to a *computed* address, which
-this script can't see, could still legitimately target something that looks isolated).
+before treating it as confirmed, especially anything in the "oversized" bucket.
 """
 import re
 import sys
@@ -27,126 +46,169 @@ from pathlib import Path
 SRC = Path(__file__).parent.parent / "src"
 BANK_FILES = sorted(SRC.glob("bank_*.asm"))
 
-LABEL_RE = re.compile(r"^(\w+):\s*$")
 INSN_RE = re.compile(r"^\s{4}(\S.*?)\s*; \$([0-9a-f]{4}): ((?:\$[0-9a-f]{2}\s*)+)$")
-LABEL_OPERAND_RE = re.compile(r"\b((?:Call|Jump|jr)_\d{3}_[0-9a-f]+(?:_\w+)?)\b")
-UNCONDITIONAL_TERMINATORS = {"ret", "reti"}
+AND_IMM_RE = re.compile(r"^and \$([0-9a-f]{2})$")
 
+# No mask-bound table found anywhere in this codebase exceeds this; a forward-decoded
+# region without a mask bound that's bigger than this is flagged for manual review
+# instead of being asserted as fact.
+OVERSIZED_THRESHOLD_BYTES = 64
 
-def is_unconditional_jump(mnemonic: str) -> bool:
-    op = mnemonic.split()[0]
-    if op not in ("jp", "jr"):
-        return False
-    # "jp nn" / "jr n" with no condition code has no comma; "jp hl" also unconditional.
-    return "," not in mnemonic
-
-
-class Insn:
-    __slots__ = ("addr", "mnemonic", "nbytes", "labels_here")
-
-    def __init__(self, addr, mnemonic, nbytes):
-        self.addr = addr
-        self.mnemonic = mnemonic
-        self.nbytes = nbytes
-        self.labels_here = []
+SELF_TEST_CASES = [
+    # (bank file stem, rst RST_00 address, expected entry count)
+    ("bank_001", 0x6199, 5),
+    ("bank_001", 0x519c, 31),
+    ("bank_001", 0x4128, 6),
+]
 
 
 def parse_bank(path):
-    insns = []
-    pending_labels = []
+    """Returns ({address: byte_value}, [(rst_addr, mask_entries_or_None), ...])."""
+    bytes_by_addr = {}
+    rst_sites = []
+    prev_mnemonic = None
     for line in path.read_text().splitlines():
-        m = LABEL_RE.match(line)
-        if m:
-            pending_labels.append(m.group(1))
-            continue
         m = INSN_RE.match(line)
         if not m:
             continue
         mnemonic, addr_hex, byte_str = m.groups()
         addr = int(addr_hex, 16)
-        nbytes = len(byte_str.split())
-        insn = Insn(addr, mnemonic, nbytes)
-        insn.labels_here = pending_labels
-        pending_labels = []
-        insns.append(insn)
-    return insns
+        for i, b in enumerate(byte_str.split()):
+            bytes_by_addr[addr + i] = int(b.lstrip("$"), 16)
+        if mnemonic == "rst RST_00":
+            mask_entries = None
+            if prev_mnemonic:
+                am = AND_IMM_RE.match(prev_mnemonic)
+                if am:
+                    mask_entries = int(am.group(1), 16) + 1
+            rst_sites.append((addr, mask_entries))
+        prev_mnemonic = mnemonic
+    return bytes_by_addr, rst_sites
 
 
-def find_rst_table_regions(bank_name, insns):
-    """Flag every instruction run immediately after rst RST_00 / RST_28 up to the next
-    instruction whose address has an externally-referenced label (or a cap)."""
-    label_addrs = {addr for i in insns for addr in [i.addr] if i.labels_here}
+def bank_code_range(bank_name):
+    if bank_name == "bank_000":
+        return 0x0000, 0x3fff
+    return 0x4000, 0x7fff
+
+
+def decode_table_end(bytes_by_addr, table_start, lo, hi, max_words=256):
+    """Returns (end, confident) from the forward-pointer heuristic (see module
+    docstring, strategy 2) - decode little-endian words and track the minimum in-range,
+    forward-pointing target seen so far; confident is True only when that tracking
+    actually resolved a target, not when it fell back to "first implausible word" or the
+    max_words safety cap."""
+    min_target = None
+    cursor = table_start
+    for _ in range(max_words):
+        if cursor not in bytes_by_addr or (cursor + 1) not in bytes_by_addr:
+            return cursor, False
+        word = bytes_by_addr[cursor] | (bytes_by_addr[cursor + 1] << 8)
+        in_range = lo <= word <= hi
+        if min_target is not None and cursor >= min_target:
+            return min_target, True
+        if in_range and word >= table_start:
+            if min_target is None or word < min_target:
+                min_target = word
+        elif min_target is None:
+            return cursor, False
+        cursor += 2
+    return (min_target, True) if min_target is not None else (cursor, False)
+
+
+def resolve_table(bytes_by_addr, rst_addr, mask_entries, lo, hi):
+    """Returns (end, status) where status is "mask" (hard fact), "resolved" (forward
+    heuristic found a target), "oversized" (forward heuristic resolved but implausibly
+    large and unsupported by a mask bound - needs manual review), or "unresolved"
+    (forward heuristic never found a plausible target at all)."""
+    table_start = rst_addr + 1
+    if mask_entries is not None:
+        return table_start + mask_entries * 2, "mask"
+    end, confident = decode_table_end(bytes_by_addr, table_start, lo, hi)
+    if not confident:
+        return end, "unresolved"
+    if end - table_start > OVERSIZED_THRESHOLD_BYTES:
+        return end, "oversized"
+    return end, "resolved"
+
+
+def find_rst_table_regions(bank_name, bytes_by_addr, rst_sites):
+    lo, hi = bank_code_range(bank_name)
     hits = []
-    for idx, insn in enumerate(insns):
-        if insn.mnemonic != "rst RST_00":
-            continue
-        start = insn.addr + insn.nbytes
-        end = start
-        count = 0
-        for j in range(idx + 1, len(insns)):
-            nxt = insns[j]
-            if nxt.labels_here and nxt.addr in label_addrs and count > 0:
-                break
-            end = nxt.addr + nxt.nbytes
-            count += 1
-            if count >= 32:
-                break
-        hits.append((bank_name, insn.addr, start, end))
+    for rst_addr, mask_entries in rst_sites:
+        table_start = rst_addr + 1
+        end, status = resolve_table(bytes_by_addr, rst_addr, mask_entries, lo, hi)
+        hits.append((bank_name, rst_addr, table_start, end, status))
     return hits
 
 
-def find_island_labels(bank_name, insns, all_refs):
-    """Flag labels only ever referenced from within ~128 bytes of themselves, preceded
-    by an unconditional terminator (so fallthrough can't reach them either)."""
-    addr_to_insn = {i.addr: i for i in insns}
-    sorted_addrs = sorted(addr_to_insn)
-    hits = []
-    for idx, insn in enumerate(insns):
-        for label in insn.labels_here:
-            refs = all_refs.get(label)
-            if not refs:
-                continue
-            # external = reference from outside a +/-128 byte neighborhood of this label
-            external = [r for r in refs if abs(r - insn.addr) > 128]
-            if external:
-                continue
-            if idx == 0:
-                continue
-            prev = insns[idx - 1]
-            if not (prev.mnemonic in UNCONDITIONAL_TERMINATORS or is_unconditional_jump(prev.mnemonic)):
-                continue
-            hits.append((bank_name, insn.addr, label, sorted(refs)))
-    return hits
+def run_self_test(all_bytes, all_rst):
+    print("=== self-test ===")
+    ok = True
+    rst_by_addr = {(bank, addr): mask for bank, sites in all_rst.items() for addr, mask in sites}
+    for bank_name, rst_addr, expected_entries in SELF_TEST_CASES:
+        bytes_by_addr = all_bytes[bank_name]
+        lo, hi = bank_code_range(bank_name)
+        mask_entries = rst_by_addr.get((bank_name, rst_addr))
+        table_start = rst_addr + 1
+        end, status = resolve_table(bytes_by_addr, rst_addr, mask_entries, lo, hi)
+        entries = (end - table_start) // 2
+        ok_case = entries == expected_entries
+        ok = ok and ok_case
+        print(
+            f"{'OK' if ok_case else 'FAIL'}: {bank_name} rst ${rst_addr:04x} -> table ${table_start:04x}-${end:04x} "
+            f"({entries} entries, expected {expected_entries}, status={status})"
+        )
+    print()
+    return ok
 
 
 def main():
-    all_insns = {}
-    all_refs = {}  # label name -> list of referencing addresses (any bank)
+    all_bytes = {}
+    all_rst = {}
     for path in BANK_FILES:
         bank_name = path.stem
-        insns = parse_bank(path)
-        all_insns[bank_name] = insns
-        for insn in insns:
-            for m in LABEL_OPERAND_RE.finditer(insn.mnemonic):
-                all_refs.setdefault(m.group(1), []).append(insn.addr)
+        bytes_by_addr, rst_sites = parse_bank(path)
+        all_bytes[bank_name] = bytes_by_addr
+        all_rst[bank_name] = rst_sites
 
-    print("=== rst RST_00 inline table regions (100% confidence - never code) ===")
-    total_rst = 0
-    for bank_name, insns in all_insns.items():
-        for bank_name2, rst_addr, start, end in find_rst_table_regions(bank_name, insns):
-            size = end - start
-            if size <= 2:
-                continue  # trivial/no garbage, e.g. table immediately re-labeled
-            total_rst += 1
-            print(f"{bank_name}: rst at ${rst_addr:04x} -> table/garbage ${start:04x}-${end:04x} ({size} bytes)")
-    print(f"-> {total_rst} regions\n")
+    if not run_self_test(all_bytes, all_rst):
+        print("Self-test FAILED - fix the decoder before trusting the scan below.", file=sys.stderr)
+        return 1
 
-    # The "island label" heuristic (only self-referenced + preceded by an unconditional
-    # terminator) is NOT reliable enough to report by default: being called from only
-    # one nearby place is completely normal for small local helper routines/shared
-    # branch tails, so it drowns real hits in ~550 false positives. Kept as a function
-    # (find_island_labels) for future refinement - e.g. also requiring the referencing
-    # code itself to look like nonsense - rather than deleted, but not wired into main().
+    buckets = {"mask": [], "resolved": [], "oversized": [], "unresolved": []}
+    for bank_name in all_bytes:
+        for bank_name2, rst_addr, start, end, status in find_rst_table_regions(bank_name, all_bytes[bank_name], all_rst[bank_name]):
+            buckets[status].append((bank_name, rst_addr, start, end))
+
+    print("=== rst RST_00 inline table regions - mask-bound (hard fact: and $NN before rst) ===")
+    for bank_name, rst_addr, start, end in buckets["mask"]:
+        print(f"{bank_name}: rst at ${rst_addr:04x} -> table ${start:04x}-${end:04x} ({end - start} bytes)")
+    print(f"-> {len(buckets['mask'])} regions, {sum(e - s for _, _, s, e in buckets['mask'])} bytes\n")
+
+    print("=== rst RST_00 inline table regions - forward-resolved (heuristic, plausible size) ===")
+    for bank_name, rst_addr, start, end in buckets["resolved"]:
+        print(f"{bank_name}: rst at ${rst_addr:04x} -> table ${start:04x}-${end:04x} ({end - start} bytes)")
+    print(f"-> {len(buckets['resolved'])} regions, {sum(e - s for _, _, s, e in buckets['resolved'])} bytes\n")
+
+    total = len(buckets["mask"]) + len(buckets["resolved"])
+    total_bytes = sum(e - s for _, _, s, e in buckets["mask"] + buckets["resolved"])
+    print(f"=== high-confidence total: {total} regions, {total_bytes} bytes ===\n")
+
+    print("=== oversized (forward heuristic found a target, but it's bigger than any known")
+    print(f"    mask-bound table ({OVERSIZED_THRESHOLD_BYTES}B) - likely walked into unrelated")
+    print("    data/code; needs manual review, NOT counted above) ===")
+    for bank_name, rst_addr, start, end in buckets["oversized"]:
+        print(f"{bank_name}: rst at ${rst_addr:04x} -> ${start:04x}-${end:04x} ({end - start} bytes, oversized)")
+    print(f"-> {len(buckets['oversized'])} oversized sites\n")
+
+    print("=== unresolved (no plausible forward target found at all - possibly a stray $c7")
+    print("    byte inside already-nonsensical data, not a real trampoline; needs manual")
+    print("    review, NOT counted above) ===")
+    for bank_name, rst_addr, start, end in buckets["unresolved"]:
+        print(f"{bank_name}: rst at ${rst_addr:04x} -> ${start:04x}-${end:04x} ({end - start} bytes, unresolved)")
+    print(f"-> {len(buckets['unresolved'])} unresolved sites")
+    return 0
 
 
 if __name__ == "__main__":

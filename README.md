@@ -46,7 +46,8 @@ is identified, not the scripts themselves.
 `tools/find_misdecoded_regions.py` is a static-only scanner (no ROM/savestates needed)
 that flags byte ranges in `src/bank_*.asm` mgbdis disassembled as bogus code when they're
 actually inline jump-table data - see wiki/Known-Disassembly-Artifacts.md for what it
-found and why the detection rule is reliable.
+found, its confidence tiers, and why the detection rule (but not every size estimate) is
+reliable. Self-tests against 3 hand-verified cases on every run.
 
 `tools/openrouter_assist.py` is an optional single-shot helper that delegates small,
 well-scoped static-analysis sub-tasks (e.g. summarizing one disassembly snippet) to a
