@@ -56,20 +56,24 @@ items:
   0x01: {name: "Heal (Kaifuku)", confidence: "Confirmed"}
   0x02: {name: "Cure Poison (Dokukeshi)", confidence: "Confirmed"}
   0x03: {name: "Fire (Faiyaa) - own targeting cursor, 12 dmg confirmed live", confidence: "Confirmed live"}
-  0x04: {name: "Scans for raw tile $09 (wall)", confidence: "Candidate unclear"}
-  0x05: {name: "Scan state 8 (possibly Ganseki) - ground icon is a generic unidentified scroll", confidence: "Candidate: Ganseki; icon doesn't reveal the real item (user-reported)"}
+  0x04: {name: "Checks floor<max, clears any hole/lava overlay, writes raw terrain $10 (Stairs) into the grid", confidence: "Candidate: Oriru (strong) - mechanism matches the booklet's \"creates stairs\" exactly", notes: "Item-System#resolved-the-remaining-dispatch-entries-are-no-ops"}
+  0x05: {name: "Clears a hole/lava overlay and paints a replacement tile from a lookup table - ground icon is a generic unidentified scroll", confidence: "Candidate: Ganseki (strong) - mechanism matches the booklet's \"creates a tile\" exactly; icon doesn't reveal the real item (user-reported)"}
   0x06: {name: "Temporary Attack buff", confidence: "Confirmed (likely Kougeki)"}
   0x07: {name: "Orb", confidence: "Confirmed"}
-  0x08: {name: "Lucky-scaled buff", confidence: "Candidate: Mamori/Lucky, not told apart"}
-  0x09: {name: "Lucky-scaled buff", confidence: "Candidate: Mamori/Lucky, not told apart"}
+  0x08: {name: "Temporary Attack buff, magnitude/duration from dungeon-level-indexed tables (not Lucky)", confidence: "Candidate unclear - distinguished from $09/$0b but no name match yet"}
+  0x09: {name: "Temporary Defense buff, magnitude/duration from dungeon-level-indexed tables (not Lucky)", confidence: "Candidate: Mamori (likely) - distinguished from $08 (attack)/$0b (Lucky)"}
   0x0a: {name: "Invisibility (Toumei)", confidence: "Confirmed"}
-  0x0b: {name: "Lucky-scaled buff", confidence: "Candidate: Mamori/Lucky, not told apart"}
-  0x0c: {name: "Scan state 8 (possibly Ganseki/Oriru)", confidence: "Candidate unclear"}
+  0x0b: {name: "Combines current Lucky with the item's bonus, capped - but only computes a display value; no write back into a Lucky stat found", confidence: "Candidate: Lucky (+1) - the only one of the three that touches Lucky, but the actual stat commit is still unlocated"}
+  0x0c: {name: "Checks facing cell is clear+floor-class, then warps the player to a position decoded from the room's own $206b header", confidence: "Open - ruled out as Ganseki/Oriru (no tile-grid write); possibly a short-range Tobu/Fly variant"}
   0x0d: {name: "Light room (Akari)", confidence: "Confirmed"}
-  0x0e: {name: "Examine all 4 neighbors (possibly Oriru)", confidence: "Candidate: Oriru"}
+  0x0e: {name: "Examines all 4 neighbors for terrain class >1, then funnels into the generic adjacent-monster-hit check (same as ordinary combat)", confidence: "Open - ruled out as Oriru/transform-monster; reads as an auto-targeted attack-like effect"}
+  0x0f: {name: "No-op in the use-dispatch (shared $525c handler, same as $10/$11/$12)", confidence: "Confirmed", notes: "Item-System#resolved-the-remaining-dispatch-entries-are-no-ops"}
   0x12: {name: "+1 Max HP (HP no Moto)", confidence: "Confirmed"}
   0x13: {name: "Type-targeted monster effect", confidence: "Structurally traced, name unconfirmed"}
   0x14: {name: "Fairy Cage key (Kagi)", confidence: "Confirmed live", notes: "Dungeon-Mechanics#fairy-cage-confirmed-live-end-to-end"}
+  0x15: {name: "No-op in the use-dispatch (shared $525c handler, same as $0f/$10/$11/$12)", confidence: "Confirmed", notes: "Item-System#resolved-the-remaining-dispatch-entries-are-no-ops"}
+  0x16: {name: "No-op in the use-dispatch (shared $525c handler, same as $0f/$10/$11/$12)", confidence: "Confirmed", notes: "Item-System#resolved-the-remaining-dispatch-entries-are-no-ops"}
+  0x17: {name: "No-op in the use-dispatch (shared $525c handler, same as $0f/$10/$11/$12)", confidence: "Confirmed", notes: "Item-System#resolved-the-remaining-dispatch-entries-are-no-ops"}
   0x18: {name: "Sword +1 (Mahou no Ken)", confidence: "Confirmed"}
   0x19: {name: "Sword +2", confidence: "Confirmed"}
   0x1a: {name: "Sword +3", confidence: "Confirmed"}

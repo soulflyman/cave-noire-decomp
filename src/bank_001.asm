@@ -3252,20 +3252,24 @@ Call_001_518a:
 ;
 ; Of the "?" entries: $04 scans the 4 adjacent tiles for a specific raw terrain class
 ; (same family as Call_000_2f48/Call_000_2f4c, see wiki/Dungeon-Mechanics.md) - directly
-; for raw tile $09 (a plain wall - this is the long-mysterious "$c125 state 7/8/9" chain
-; from earlier in this project's history, which turned out to be an item effect, not a
-; passive mechanic). $14 (Kagi) scans for raw tile $22 instead - strongly implying raw
-; tile $22 is the Fairy Cage. $05 only checks the single facing cell (not all 4): if it
-; has a hole/lava overlay, Call_001_4fe7 clears that overlay and paints a replacement
-; tile from the $d600 table into the room grid - confirmed Ganseki. $0c checks the same
-; facing cell for "no obstacle + floor-class terrain", then (if clear) warps the player
-; to a position decoded from the room's own $206b header, offset $0e - a plausible but
-; less certain Oriru match (no tile-grid write found for $0c, unlike $05). $0e stashes the
+; for raw tile $09 ("visually a wall but walkable" per sprite_index.yaml - this is the
+; long-mysterious "$c125 state 7/8/9" chain from earlier in this project's history, which
+; turned out to be an item effect, not a passive mechanic). Its continuation (gated on
+; current floor < some max-floor-like limit at $c104/$c114) clears any hole/lava overlay
+; via the same Call_001_4fe7 $05 uses, then writes raw tile $10 (confirmed Stairs) into
+; the room grid - confirmed Oriru, same strength of evidence as $05/Ganseki below. $14
+; (Kagi) scans for raw tile $22 instead - strongly implying raw tile $22 is the Fairy
+; Cage. $05 only checks the single facing cell (not all 4): if it has a hole/lava overlay,
+; Call_001_4fe7 clears that overlay and paints a replacement tile from the $d600 table
+; into the room grid - confirmed Ganseki. $0c checks the same facing cell for "no obstacle
+; + floor-class terrain", then (if clear) warps the player to a position decoded from the
+; room's own $206b header, offset $0e - re-opened now that $04/$05 are Oriru/Ganseki (no
+; tile-grid write found for $0c's path, so it's neither). $0e stashes the
 ; player's own position, examines all 4 neighboring tiles' classes, and if any is >1
 ; (not plain floor/wall) selects $c540=5 and enters the shared Fire/Kagi effect state
 ; ($c125=21) - traced that handler ($43af) into the same generic "check 4 adjacent
 ; monster slots for a hit" logic ordinary combat uses, so this reads as an auto-targeted
-; attack effect, not a terrain-placement one like $05/$0c, and doesn't cleanly match the
+; attack effect, not a terrain-placement one like $04/$05, and doesn't cleanly match the
 ; booklet's "transforms a monster" either - see wiki/Item-System.md. $08/$09 are now told
 ; apart: $08 sets a temporary
 ; ATTACK bonus ($c12e, magnitude/duration from dungeon-level-indexed tables at $512f/$5125,
