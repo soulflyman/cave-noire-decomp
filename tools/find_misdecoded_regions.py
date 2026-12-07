@@ -49,9 +49,9 @@ BANK_FILES = sorted(SRC.glob("bank_*.asm"))
 INSN_RE = re.compile(r"^\s{4}(\S.*?)\s*; \$([0-9a-f]{4}): ((?:\$[0-9a-f]{2}\s*)+)$")
 AND_IMM_RE = re.compile(r"^and \$([0-9a-f]{2})$")
 
-# No mask-bound table found anywhere in this codebase exceeds this; a forward-decoded
-# region without a mask bound that's bigger than this is flagged for manual review
-# instead of being asserted as fact.
+# The largest hand-verified real table in this codebase (bank 1 $519c, 31 entries) is 62
+# bytes; a forward-decoded region without a mask bound that's bigger than this is flagged
+# for manual review instead of being asserted as fact.
 OVERSIZED_THRESHOLD_BYTES = 64
 
 SELF_TEST_CASES = [
@@ -59,6 +59,8 @@ SELF_TEST_CASES = [
     ("bank_001", 0x6199, 5),
     ("bank_001", 0x519c, 31),
     ("bank_001", 0x4128, 6),
+    ("bank_001", 0x4875, 4),  # and $03-masked: mask cap (4) matches forward decode
+    ("bank_001", 0x5c3e, 4),  # and $07-masked: mask cap (8) is wrong, real table is 4
 ]
 
 
@@ -97,34 +99,44 @@ def decode_table_end(bytes_by_addr, table_start, lo, hi, max_words=256):
     docstring, strategy 2) - decode little-endian words and track the minimum in-range,
     forward-pointing target seen so far; confident is True only when that tracking
     actually resolved a target, not when it fell back to "first implausible word" or the
-    max_words safety cap."""
+    max_words safety cap.
+
+    The implausible-word check fires unconditionally, even after a min_target has
+    already been found - a table can contain one early word that coincidentally looks
+    like a plausible forward address (this happened in practice: $5c3e's `and $07`-masked
+    table has 4 real entries, but its first decoded word looked like a valid target 75
+    bytes further out, which would otherwise have made the scan run straight through the
+    real code that starts right after those 4 entries). Catching the first genuinely
+    implausible word regardless of what was found earlier is what makes that real
+    boundary visible."""
     min_target = None
     cursor = table_start
     for _ in range(max_words):
         if cursor not in bytes_by_addr or (cursor + 1) not in bytes_by_addr:
             return cursor, False
         word = bytes_by_addr[cursor] | (bytes_by_addr[cursor + 1] << 8)
-        in_range = lo <= word <= hi
         if min_target is not None and cursor >= min_target:
             return min_target, True
-        if in_range and word >= table_start:
-            if min_target is None or word < min_target:
-                min_target = word
-        elif min_target is None:
+        if not (lo <= word <= hi):
             return cursor, False
+        if word >= table_start and (min_target is None or word < min_target):
+            min_target = word
         cursor += 2
     return (min_target, True) if min_target is not None else (cursor, False)
 
 
 def resolve_table(bytes_by_addr, rst_addr, mask_entries, lo, hi):
-    """Returns (end, status) where status is "mask" (hard fact), "resolved" (forward
+    """Returns (end, status) where status is "mask" (hard fact - an upper bound, not
+    necessarily the exact count: the real table can end earlier, caught by running the
+    forward heuristic too and taking the smaller of the two), "resolved" (forward
     heuristic found a target), "oversized" (forward heuristic resolved but implausibly
     large and unsupported by a mask bound - needs manual review), or "unresolved"
     (forward heuristic never found a plausible target at all)."""
     table_start = rst_addr + 1
-    if mask_entries is not None:
-        return table_start + mask_entries * 2, "mask"
     end, confident = decode_table_end(bytes_by_addr, table_start, lo, hi)
+    if mask_entries is not None:
+        mask_end = table_start + mask_entries * 2
+        return min(mask_end, end), "mask"
     if not confident:
         return end, "unresolved"
     if end - table_start > OVERSIZED_THRESHOLD_BYTES:
@@ -180,6 +192,19 @@ def main():
     for bank_name in all_bytes:
         for bank_name2, rst_addr, start, end, status in find_rst_table_regions(bank_name, all_bytes[bank_name], all_rst[bank_name]):
             buckets[status].append((bank_name, rst_addr, start, end))
+
+    overlaps = []
+    for bucket in ("mask", "resolved"):
+        regions = sorted(buckets[bucket], key=lambda r: (r[0], r[2]))
+        for i in range(1, len(regions)):
+            prev, cur = regions[i - 1], regions[i]
+            if prev[0] == cur[0] and cur[2] < prev[3]:
+                overlaps.append((prev, cur))
+    if overlaps:
+        print("=== OVERLAP CHECK FAILED - two high-confidence regions overlap ===", file=sys.stderr)
+        for prev, cur in overlaps:
+            print(f"  {prev} overlaps {cur}", file=sys.stderr)
+        return 1
 
     print("=== rst RST_00 inline table regions - mask-bound (hard fact: and $NN before rst) ===")
     for bank_name, rst_addr, start, end in buckets["mask"]:
