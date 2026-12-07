@@ -9,12 +9,23 @@ OPENROUTER_API_KEY env var.
 import argparse
 import json
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
 MODEL = "deepseek/deepseek-v4.1-flash-1017"
 KEY_FILE = Path(__file__).parent / ".openrouter_key"
+STATUSLINE_MARKER = Path.home() / ".cache/claude-statusline/openrouter_last_used"
+
+
+def _mark_active() -> None:
+    """Lets ~/.claude/statusline.sh show an 'openrouter: active' segment briefly."""
+    try:
+        STATUSLINE_MARKER.parent.mkdir(parents=True, exist_ok=True)
+        STATUSLINE_MARKER.write_text(str(int(time.time())))
+    except OSError:
+        pass
 
 
 def load_api_key() -> str:
@@ -34,6 +45,7 @@ def load_api_key() -> str:
 
 def ask(prompt: str, context: str | None = None, timeout: float = 60.0) -> str:
     api_key = load_api_key()
+    _mark_active()
     messages = []
     if context:
         messages.append({"role": "system", "content": context})

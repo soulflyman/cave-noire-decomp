@@ -5954,6 +5954,16 @@ jr_001_615f:
     ret                                           ; $6168: $c9
 
 
+; Called once from floor/quest setup ($60fb-$611e, alongside resetting $c031/$c02d/$c02e).
+; Dispatches on quest type ($c101-1) via a rst RST_00 table at $6199 (raw data decoded as
+; code there, same pattern as bank 2's quest-target table - ignore the garbage
+; instructions between $619a and $61a4). Each branch copies an 8-byte per-quest-type
+; template from $62xx into scratch $da10-$da17, then jumps into $3955 (bank 0) with
+; de = the quest's target address ($c16b/$c16e/$c16d/$c170). That shared routine only
+; READS [de] to build two HUD digit tiles in the scratch buffer (Call_000_3a0b/
+; Jump_000_39ff) - it's a generic "render byte as 2 BCD tiles" helper, not a writer. So
+; this is NOT where the quest's actual numeric target gets written - see
+; wiki/Quest-System.md "One promising lead ruled out" / wiki/Open-Questions.md.
 Call_001_6169:
     ld hl, $6201                                  ; $6169: $21 $01 $62
     ld de, $da00                                  ; $616c: $11 $00 $da
