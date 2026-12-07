@@ -2932,6 +2932,12 @@ jr_001_4fc5:
     jp Jump_001_4f5e                              ; $4fe4: $c3 $5e $4f
 
 
+; Called from item $05's use-effect handler once the facing cell is confirmed to have a
+; hole/lava overlay ($c240>=$80, its own $d500 bit 7 clear). Clears that cell's $d500
+; overlay flag to 0, reads a replacement tile ID from the parallel $d600 table at the same
+; index, and writes it into the room's tile grid ($c243-based) - i.e. fills the hole/lava
+; with a walkable tile. Matches the official booklet's Ganseki effect exactly - see
+; wiki/Item-System.md.
 Call_001_4fe7:
     call Call_000_2ef1                            ; $4fe7: $cd $f1 $2e
     ld a, [$c240]                                 ; $4fea: $fa $40 $c2
@@ -3244,13 +3250,18 @@ Call_001_518a:
 ;   $12 (handled at $50ac)    -> $525c      $13 ?                       -> $56b3
 ;   $14 Kagi (key)            -> $5726      $20 ?                       -> $5acd
 ;
-; Of the "?" entries: $04 and $05 both scan the 4 adjacent tiles for a specific raw
-; terrain class (same family as Call_000_2f48/Call_000_2f4c, see
-; wiki/Dungeon-Mechanics.md) - $04 directly for raw tile $09 (a plain wall - this is the
-; long-mysterious "$c125 state 7/8/9" chain from earlier in this project's history,
-; which turned out to be an item effect, not a passive mechanic). $14 (Kagi) scans for
-; raw tile $22 instead - strongly implying raw tile $22 is the Fairy Cage. $0c and $0e
-; both stash the player's own position before examining all 4 neighboring tiles
+; Of the "?" entries: $04 scans the 4 adjacent tiles for a specific raw terrain class
+; (same family as Call_000_2f48/Call_000_2f4c, see wiki/Dungeon-Mechanics.md) - directly
+; for raw tile $09 (a plain wall - this is the long-mysterious "$c125 state 7/8/9" chain
+; from earlier in this project's history, which turned out to be an item effect, not a
+; passive mechanic). $14 (Kagi) scans for raw tile $22 instead - strongly implying raw
+; tile $22 is the Fairy Cage. $05 only checks the single facing cell (not all 4): if it
+; has a hole/lava overlay, Call_001_4fe7 clears that overlay and paints a replacement
+; tile from the $d600 table into the room grid - confirmed Ganseki. $0c checks the same
+; facing cell for "no obstacle + floor-class terrain", then (if clear) warps the player
+; to a position decoded from the room's own $206b header, offset $0e - a plausible but
+; less certain Oriru match (no tile-grid write found for $0c, unlike $05). $0e
+; stashes the player's own position before examining all 4 neighboring tiles
 ; (storing each one's class) - consistent with "look for a tile to place/fill
 ; something" (Ganseki/Oriru candidates). $08/$09 are now told apart: $08 sets a temporary
 ; ATTACK bonus ($c12e, magnitude/duration from dungeon-level-indexed tables at $512f/$5125,
