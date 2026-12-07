@@ -3260,10 +3260,14 @@ Call_001_518a:
 ; tile from the $d600 table into the room grid - confirmed Ganseki. $0c checks the same
 ; facing cell for "no obstacle + floor-class terrain", then (if clear) warps the player
 ; to a position decoded from the room's own $206b header, offset $0e - a plausible but
-; less certain Oriru match (no tile-grid write found for $0c, unlike $05). $0e
-; stashes the player's own position before examining all 4 neighboring tiles
-; (storing each one's class) - consistent with "look for a tile to place/fill
-; something" (Ganseki/Oriru candidates). $08/$09 are now told apart: $08 sets a temporary
+; less certain Oriru match (no tile-grid write found for $0c, unlike $05). $0e stashes the
+; player's own position, examines all 4 neighboring tiles' classes, and if any is >1
+; (not plain floor/wall) selects $c540=5 and enters the shared Fire/Kagi effect state
+; ($c125=21) - traced that handler ($43af) into the same generic "check 4 adjacent
+; monster slots for a hit" logic ordinary combat uses, so this reads as an auto-targeted
+; attack effect, not a terrain-placement one like $05/$0c, and doesn't cleanly match the
+; booklet's "transforms a monster" either - see wiki/Item-System.md. $08/$09 are now told
+; apart: $08 sets a temporary
 ; ATTACK bonus ($c12e, magnitude/duration from dungeon-level-indexed tables at $512f/$5125,
 ; not Lucky), $09 the DEFENSE mirror ($c130, tables at $5157/$514d) - likely Mamori. Only
 ; $0b actually touches Lucky ($c120/$c123/$c124), but only computes a display value
