@@ -3252,11 +3252,14 @@ Call_001_518a:
 ; raw tile $22 instead - strongly implying raw tile $22 is the Fairy Cage. $0c and $0e
 ; both stash the player's own position before examining all 4 neighboring tiles
 ; (storing each one's class) - consistent with "look for a tile to place/fill
-; something" (Ganseki/Oriru candidates). $08/$09/$0b scale a value by Lucky ($c123) and
-; write it into bonus-table-like variables ($c12e et al, the same ones the sword/shield
-; bonus uses) - temporary combat buffs, not yet told apart from each other or from the
-; already-confirmed $06. None of this is matched to exact StrategyWiki names yet except
-; where noted - see wiki/Item-System.md for the up to date picture.
+; something" (Ganseki/Oriru candidates). $08/$09 are now told apart: $08 sets a temporary
+; ATTACK bonus ($c12e, magnitude/duration from dungeon-level-indexed tables at $512f/$5125,
+; not Lucky), $09 the DEFENSE mirror ($c130, tables at $5157/$514d) - likely Mamori. Only
+; $0b actually touches Lucky ($c120/$c123/$c124), but only computes a display value
+; ($c51a) - no write back into any Lucky stat found here, so if it's a permanent Lucky
+; boost the real commit happens later, gated on $c51b=6 once the effect animation ends.
+; None of this is matched to exact StrategyWiki names yet except where noted - see
+; wiki/Item-System.md for the up to date picture.
 Call_001_5190_ItemUseEffectDispatch:
     ld a, [$c031]                                 ; $5190: $fa $31 $c0
     ld hl, $c140                                  ; $5193: $21 $40 $c1
