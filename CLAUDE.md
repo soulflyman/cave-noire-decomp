@@ -42,6 +42,29 @@ its reader) changes, so the wiki image assets don't silently drift out of sync w
 index. The hook only touches the sibling wiki checkout - you still need to commit+push
 that separately.
 
+## Automated exploration tools
+
+`tools/autowalker.py` (undirected random walk) and `tools/autowalker_smart.py` (heuristic,
+targets unexplored tiles via `tools/nav.py`'s BFS pathing) both drive PyBoy to surface new
+terrain/item/monster IDs. They share `tools/discovery.py`'s "is this ID new?" bookkeeping
+and `tools/known_ids.py` as the single source of already-known IDs (derived from
+`sprite_index.yaml` - don't hardcode ID lists elsewhere, import from here instead).
+`tools/triage.py` is a local web UI for reviewing a run's captured screenshots/states
+before deciding what's worth promoting into `sprite_index.yaml`.
+
+## Static-analysis helper: OpenRouter sub-agent
+
+`tools/openrouter_assist.py` is a single-shot CLI that delegates small, well-scoped
+sub-tasks (e.g. summarizing one disassembly snippet or drafting a wiki paragraph from a
+confirmed finding) to a model via the OpenRouter API, so Claude can stay the coordinator
+instead of doing every rote step itself. It reads the API key from a local, gitignored
+`tools/.openrouter_key` (never commit this file). **Ask the user once per session**
+before using it for the first time - after that, no need to ask again per-call. If a Bash
+permission rule for it isn't already present, it needs one in
+`.claude/settings.local.json` (project-local, gitignored - not `settings.json`, since this
+is tied to the user's personal API key, not a team-wide setting) or the auto-mode
+classifier will block the call for sending project files to an external API.
+
 ## Live play / reverse-engineering with Gearboy MCP
 
 For sessions where we play the game live (not just static disassembly) to verify

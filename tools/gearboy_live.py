@@ -29,6 +29,7 @@ from tile_grid import (  # noqa: E402
     read_viewport_grid,
 )
 import sprite_index  # noqa: E402
+from known_ids import C125_STATES as C125_NAMES  # noqa: E402
 
 MCP_URL = "http://localhost:7777/mcp"
 HEADERS = {
@@ -47,19 +48,10 @@ AREA_OAM = 7
 # of truth shared with sprite_atlas.py and the glossary-stats CI workflow.
 CLASS_NAMES = sprite_index.class_names()
 
-# $c125 main dispatcher states identified so far - see wiki/Dungeon-Mechanics.md
-C125_NAMES = {
-    0: "transient/idle (clears on next button press)",
-    1: "idle",
-    2: "item-use popup (use/toss/cancel)",
-    5: "item-pickup confirmation popup",
-    6: "combat/pickup target select (adjacent, direction+A)",
-    7: "wall bump (clears on A/B, not direction)",
-    8: "Fire's free-moving targeting cursor",
-    12: "execute attack/pickup",
-    14: "camp stats screen / Select+A lock (clears on Select)",
-    23: "secret-passage reveal countdown",
-}
+# $c125 main dispatcher states identified so far - see wiki/Dungeon-Mechanics.md. Now the
+# single canonical copy lives in known_ids.py (shared with tools/discovery.py), imported
+# above as C125_NAMES to keep this file's call sites unchanged.
+
 
 def bcd(v: int) -> int:
     """Player HP/stats are BCD-encoded (see wiki/RAM-Map.md) - 0x10 means 10, not 16."""

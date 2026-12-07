@@ -39,7 +39,7 @@ terrain:
   0x15: {name: "Part of a lava-crossing bridge", confidence: "Confirmed live - walked onto it, no HP loss"}
   0x16: {name: "Part of a lava-crossing bridge", confidence: "Confirmed live - walked onto it, no HP loss"}
   0x17: {name: "Part of a lava-crossing bridge", confidence: "Confirmed live - walked onto it, no HP loss"}
-  0x18: {name: "Pillar cap (decoration)", confidence: "Unconfirmed walkability"}
+  0x18: {name: "Pillar cap (decoration)", confidence: "Confirmed live - solid, blocks movement (no HP loss, just can't step on it)"}
   0x19: {name: "Lava field (same texture as $1b) - lethal; once stepped on, movement input stops registering and HP drains to 0 (not escapable)", confidence: "Confirmed live (twice) - stood on it by accident both times, HP drained 10->0, game over"}
   0x1a: {name: "Lava field (same room/texture cluster as $1b)", confidence: "Plausible, untested individually"}
   0x1b: {name: "Bridge pillar/pier poking out of lava (deck sits on top; stepping here falls in)", confidence: "Confirmed (user-clarified; matches the movement test's instant HP wipe)"}

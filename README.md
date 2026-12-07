@@ -22,10 +22,16 @@ the disassembly) uses two complementary emulators, both driven by Python under `
 
 - **[PyBoy](https://github.com/Baekalfen/PyBoy)** — headless scripting: memory
   watchpoints, savestate comparisons, scripted input, automated exploration
-  (`tools/autowalker.py`), and generating the wiki's sprite image crops
-  (`tools/sprite_atlas.py`). Also has an interactive play mode
-  (`tools/play_and_save.py` + `tools/tile_grid_window.py`) for capturing savestates by
-  hand.
+  (`tools/autowalker.py` for undirected random walking, `tools/autowalker_smart.py` for a
+  heuristic-driven walker that uses `tools/nav.py`'s BFS pathing to target unexplored
+  tiles), and generating the wiki's sprite image crops (`tools/sprite_atlas.py`). Both
+  walkers share `tools/discovery.py`'s "is this ID new?" bookkeeping, and
+  `tools/known_ids.py` is the single source of known terrain/item/monster IDs (derived
+  from `sprite_index.yaml`) that all three consult instead of each keeping its own copy.
+  `tools/triage.py` is a local web UI for reviewing what a walker run turned up
+  (screenshots/states) before deciding what's worth adding to `sprite_index.yaml`. Also
+  has an interactive play mode (`tools/play_and_save.py` + `tools/tile_grid_window.py`)
+  for capturing savestates by hand.
 - **[Gearboy](https://github.com/drhelius/Gearboy)**, via its MCP server — live,
   interactive debugging (breakpoints, memory/CPU inspection, sprite viewing) during a
   session where a human and Claude play together in real time. `tools/gearboy_live.py`
@@ -36,3 +42,9 @@ the disassembly) uses two complementary emulators, both driven by Python under `
 `tools/sprite_index.yaml` is the shared identification index (terrain/item/monster ID ->
 name) both `sprite_atlas.py` and `gearboy_live.py` read from - edit it when something new
 is identified, not the scripts themselves.
+
+`tools/openrouter_assist.py` is an optional single-shot helper that delegates small,
+well-scoped static-analysis sub-tasks (e.g. summarizing one disassembly snippet) to a
+cheaper model via the [OpenRouter](https://openrouter.ai) API, with Claude staying the
+coordinator. Needs a personal API key in a local, gitignored `tools/.openrouter_key`
+(or the `OPENROUTER_API_KEY` env var) - never committed. Ask before use in a new session.

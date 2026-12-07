@@ -16,3 +16,9 @@ rom/*.state
 scratch/
 
 temp/
+
+# OpenRouter API key for tools/openrouter_assist.py - never commit
+tools/.openrouter_key
+
+# Personal Claude Code permission overrides - not a team-wide setting
+.claude/settings.local.json

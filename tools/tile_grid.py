@@ -20,7 +20,12 @@ time, for every chest in the room; see Call_001_74ce/jr_001_74c0 in bank 1 for t
 generation loop). So a closed chest's contents can be read directly, right now, without
 ever opening it.
 """
+import sys
 from dataclasses import dataclass
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import known_ids  # noqa: E402
 
 ROOM_INDEX_ADDR = 0xC500
 ROOM_BASE_TABLE = 0x2047
@@ -29,19 +34,13 @@ PLAYER_COL_ADDR = 0xC504
 OVERLAY_BASE = 0xD500
 GRID_SIZE = 16  # row/col are swap-nibble addressed -> 0-15 each
 
-# Keep these two in sync with wiki/Dungeon-Mechanics.md ("Known raw terrain tile IDs")
-# and wiki/Item-System.md ("Confirmed item type IDs") - anything not listed here gets
-# flagged in the grid window as still-unidentified, so it's easy to spot live and go
-# hunt down what it actually is.
-KNOWN_TERRAIN_IDS = {
-    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D,
-    0x0E, 0x0F, 0x10, 0x11, 0x14, 0x15, 0x16, 0x17, 0x19, 0x1A, 0x1B, 0x1D, 0x1E, 0x20,
-    0x22, 0x24,
-}
-KNOWN_ITEM_TYPES = {
-    0x01, 0x02, 0x03, 0x06, 0x07, 0x0A, 0x0D, 0x10, 0x11, 0x12,
-    0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F,
-}
+# Derived live from tools/sprite_index.yaml (via known_ids.py) instead of hand-duplicated
+# here - anything not in the YAML gets flagged in the grid window as still-unidentified, so
+# it's easy to spot live and go hunt down what it actually is. This used to be a separate
+# hand-maintained set that had drifted from sprite_index.yaml (e.g. was missing 0x18, the
+# confirmed-solid pillar cap) - see known_ids.py's module docstring.
+KNOWN_TERRAIN_IDS = known_ids.known_terrain_ids()
+KNOWN_ITEM_TYPES = known_ids.known_item_types()
 
 
 def swap_nibble(v: int) -> int:
