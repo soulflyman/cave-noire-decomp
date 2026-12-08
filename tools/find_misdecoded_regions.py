@@ -10,7 +10,7 @@ own convention, always a computed-jump trampoline (`RST_28` is a different, unre
 every byte immediately after it is guaranteed to be inline jump-table data, never
 reachable code, up to wherever the table's own entries end.
 
-Finding that end point precisely needs two different strategies, in priority order:
+Finding that end point precisely needs three different strategies, in priority order:
 
 1. **Mask bound (hard fact).** When the instruction immediately before `rst RST_00` is
    `and $NN`, the dispatch index can only ever be one of NN+1 values, so the table has
@@ -30,6 +30,23 @@ Finding that end point precisely needs two different strategies, in priority ord
    non-code data. For this reason, any forward-decoded region bigger than the largest
    entry count seen anywhere with a hard mask bound in this codebase is reported
    separately as "oversized, needs manual review" rather than asserted as fact.
+3. **State-variable-read resync (for sites strategy 2 leaves unresolved).** Many real
+   tables in bank 0 (keyed on `$c100`/`$c125`/`$c126`/`$c512` etc.) have neither an `and`
+   mask nor a forward-pointer min_target that strategy 2's cursor can land on exactly (see
+   `resync_prefix_end`'s docstring for why). When the instruction right before `rst RST_00`
+   is `ld a, [$cNNN]` - this project's other hard, unambiguous convention for "this is a
+   real dispatch on a known state variable", confirmed throughout the wiki - decode each
+   table entry's target and check whether it (or a short hand-decoded instruction chain
+   from it, using `inst_len`'s opcode-length table) resyncs with mgbdis's own reported
+   instruction boundaries; the table ends at the first entry that doesn't. Gating this on
+   the `ld a, [$cNNN]` signal matters: trying the same resync walk at every one of the 204
+   sites this project's manual review found with no mask and no forward min_target turned
+   up 10 further "successes" that were actually false positives (a coincidental `$c7` byte
+   sitting inside an already-unrelated/non-code data blob, often right next to mgbdis's
+   own `db $NN` undefined-opcode marker) - see wiki/Known-Disassembly-Artifacts.md for the
+   worked examples (bank_001 $789e, bank_002 $5c95, bank_003's four $6fxx sites, bank_004's
+   three sites, bank_005 $4b02). Restricting this strategy to sites with the explicit state
+   read removed all 10 of those while keeping the 12 genuine tables it was built for.
 
 Self-tested against three cases already traced and documented by hand this session:
 bank 1 $6199 (quest-target dispatch, 5 entries), $519c (item-use dispatch, 31 entries),
@@ -48,6 +65,32 @@ BANK_FILES = sorted(SRC.glob("bank_*.asm"))
 
 INSN_RE = re.compile(r"^\s{4}(\S.*?)\s*; \$([0-9a-f]{4}): ((?:\$[0-9a-f]{2}\s*)+)$")
 AND_IMM_RE = re.compile(r"^and \$([0-9a-f]{2})$")
+LD_A_STATE_RE = re.compile(r"^ld a, \[\$c[0-9a-f]{3}\]$")
+
+# Hand-built GB (LR35902) opcode-length table, used only by `resync_prefix_end` to hand-
+# decode one or two instructions forward from a candidate table-entry target and check
+# whether that lands on an address mgbdis itself already recognizes as an instruction
+# start. GB has no undefined CB-prefixed opcodes, so 0xcb is always exactly 2 bytes total
+# without needing to look at the suffix byte.
+INVALID_OPCODES = {0xd3, 0xdb, 0xdd, 0xe3, 0xe4, 0xeb, 0xec, 0xed, 0xf4, 0xfc, 0xfd}
+LEN3_OPCODES = {
+    0x01, 0x11, 0x21, 0x31, 0x08, 0xc2, 0xc3, 0xc4, 0xca, 0xcc, 0xcd, 0xd2, 0xd4, 0xda, 0xdc, 0xea, 0xfa,
+}
+LEN2_OPCODES = {
+    0x06, 0x0e, 0x16, 0x1e, 0x26, 0x2e, 0x36, 0x3e, 0x18, 0x20, 0x28, 0x30, 0x38,
+    0xc6, 0xce, 0xd6, 0xde, 0xe6, 0xee, 0xf6, 0xfe, 0xe0, 0xf0, 0xe8, 0xf8, 0x10, 0xcb,
+}
+
+
+def inst_len(opcode):
+    """Byte length of one GB instruction given its opcode, or None if undefined on GB."""
+    if opcode in INVALID_OPCODES:
+        return None
+    if opcode in LEN3_OPCODES:
+        return 3
+    if opcode in LEN2_OPCODES:
+        return 2
+    return 1
 
 # The largest hand-verified real table in this codebase (bank 1 $519c, 31 entries) is 62
 # bytes; a forward-decoded region without a mask bound that's bigger than this is flagged
@@ -65,9 +108,11 @@ SELF_TEST_CASES = [
 
 
 def parse_bank(path):
-    """Returns ({address: byte_value}, [(rst_addr, mask_entries_or_None), ...])."""
+    """Returns ({address: byte_value}, [(rst_addr, mask_entries_or_None, state_signal),
+    ...], {addr, ...} of every address mgbdis reports as an instruction start)."""
     bytes_by_addr = {}
     rst_sites = []
+    mg_starts = set()
     prev_mnemonic = None
     for line in path.read_text().splitlines():
         m = INSN_RE.match(line)
@@ -75,6 +120,7 @@ def parse_bank(path):
             continue
         mnemonic, addr_hex, byte_str = m.groups()
         addr = int(addr_hex, 16)
+        mg_starts.add(addr)
         for i, b in enumerate(byte_str.split()):
             bytes_by_addr[addr + i] = int(b.lstrip("$"), 16)
         if mnemonic == "rst RST_00":
@@ -83,9 +129,10 @@ def parse_bank(path):
                 am = AND_IMM_RE.match(prev_mnemonic)
                 if am:
                     mask_entries = int(am.group(1), 16) + 1
-            rst_sites.append((addr, mask_entries))
+            state_signal = bool(prev_mnemonic and LD_A_STATE_RE.match(prev_mnemonic))
+            rst_sites.append((addr, mask_entries, state_signal))
         prev_mnemonic = mnemonic
-    return bytes_by_addr, rst_sites
+    return bytes_by_addr, rst_sites, mg_starts
 
 
 def bank_code_range(bank_name):
@@ -108,7 +155,17 @@ def decode_table_end(bytes_by_addr, table_start, lo, hi, max_words=256):
     bytes further out, which would otherwise have made the scan run straight through the
     real code that starts right after those 4 entries). Catching the first genuinely
     implausible word regardless of what was found earlier is what makes that real
-    boundary visible."""
+    boundary visible.
+
+    Deliberately does NOT try to "rescue" an unresolved table from a min_target that was
+    found but never reached (e.g. because it's an odd number of bytes past table_start,
+    so the every-other-byte cursor can never land on it exactly) by just trusting that
+    min_target anyway - tried that while chasing bank 0's $c100/$c125/$c126/$c512-keyed
+    tables and it silently produced wrong (too-long, by exactly one phantom entry)
+    boundaries for several of them, because an early, coincidentally-small forward-looking
+    word doesn't actually prove anything about where real code resumes. Strategy 3
+    (`resync_prefix_end`) is the principled fix for exactly this case - see its docstring
+    and wiki/Known-Disassembly-Artifacts.md for the worked examples."""
     min_target = None
     cursor = table_start
     for _ in range(max_words):
@@ -125,45 +182,95 @@ def decode_table_end(bytes_by_addr, table_start, lo, hi, max_words=256):
     return (min_target, True) if min_target is not None else (cursor, False)
 
 
-def resolve_table(bytes_by_addr, rst_addr, mask_entries, lo, hi):
+def resync_prefix_end(bytes_by_addr, mg_starts, table_start, lo, hi, max_words=256):
+    """Strategy 3 (see module docstring): walk forward from table_start treating each
+    word as a target address, and keep going only while that target resyncs with
+    mgbdis's own reported instruction boundaries - either directly, or after hand-
+    decoding up to two instructions forward from it using `inst_len`'s opcode-length
+    table. Returns the address of the first entry that fails this check, i.e. the table's
+    end - this is a strictly stronger (and, where they disagree, more trustworthy) check
+    than strategy 2's "is this word a plausible address" range test, since it was built
+    specifically to fix the handful of cases where strategy 2 found the right end but
+    confirmed it two bytes too late or too early (see the worked examples in
+    wiki/Known-Disassembly-Artifacts.md)."""
+    def resyncs(target):
+        if target in mg_starts:
+            return True
+        op = bytes_by_addr.get(target)
+        if op is None:
+            return False
+        length = inst_len(op)
+        if length is None:
+            return False
+        nxt = target + length
+        if nxt in mg_starts:
+            return True
+        op2 = bytes_by_addr.get(nxt)
+        if op2 is None:
+            return False
+        length2 = inst_len(op2)
+        return length2 is not None and (nxt + length2) in mg_starts
+
+    cursor = table_start
+    for _ in range(max_words):
+        if cursor not in bytes_by_addr or (cursor + 1) not in bytes_by_addr:
+            break
+        word = bytes_by_addr[cursor] | (bytes_by_addr[cursor + 1] << 8)
+        if not (lo <= word <= hi) or not resyncs(word):
+            break
+        cursor += 2
+    return cursor
+
+
+def resolve_table(bytes_by_addr, mg_starts, rst_addr, mask_entries, state_signal, lo, hi):
     """Returns (end, status) where status is "mask" (hard fact - an upper bound, not
     necessarily the exact count: the real table can end earlier, caught by running the
     forward heuristic too and taking the smaller of the two), "resolved" (forward
-    heuristic found a target), "oversized" (forward heuristic resolved but implausibly
-    large and unsupported by a mask bound - needs manual review), or "unresolved"
-    (forward heuristic never found a plausible target at all)."""
+    heuristic found a target), "state_signal" (strategy 3: no mask, forward heuristic
+    unresolved, but the `ld a, [$cNNN]` read right before `rst RST_00` lets the stricter
+    resync walk confirm an exact boundary), "oversized" (forward heuristic resolved but
+    implausibly large and unsupported by a mask bound - needs manual review), or
+    "unresolved" (none of the above found a plausible target at all)."""
     table_start = rst_addr + 1
     end, confident = decode_table_end(bytes_by_addr, table_start, lo, hi)
     if mask_entries is not None:
         mask_end = table_start + mask_entries * 2
         return min(mask_end, end), "mask"
     if not confident:
+        if state_signal:
+            resync_end = resync_prefix_end(bytes_by_addr, mg_starts, table_start, lo, hi)
+            if resync_end > table_start:
+                return resync_end, "state_signal"
         return end, "unresolved"
     if end - table_start > OVERSIZED_THRESHOLD_BYTES:
         return end, "oversized"
     return end, "resolved"
 
 
-def find_rst_table_regions(bank_name, bytes_by_addr, rst_sites):
+def find_rst_table_regions(bank_name, bytes_by_addr, mg_starts, rst_sites):
     lo, hi = bank_code_range(bank_name)
     hits = []
-    for rst_addr, mask_entries in rst_sites:
+    for rst_addr, mask_entries, state_signal in rst_sites:
         table_start = rst_addr + 1
-        end, status = resolve_table(bytes_by_addr, rst_addr, mask_entries, lo, hi)
+        end, status = resolve_table(bytes_by_addr, mg_starts, rst_addr, mask_entries, state_signal, lo, hi)
         hits.append((bank_name, rst_addr, table_start, end, status))
     return hits
 
 
-def run_self_test(all_bytes, all_rst):
+def run_self_test(all_bytes, all_mg_starts, all_rst):
     print("=== self-test ===")
     ok = True
-    rst_by_addr = {(bank, addr): mask for bank, sites in all_rst.items() for addr, mask in sites}
+    rst_by_addr = {
+        (bank, addr): (mask, sig) for bank, sites in all_rst.items() for addr, mask, sig in sites
+    }
     for bank_name, rst_addr, expected_entries in SELF_TEST_CASES:
         bytes_by_addr = all_bytes[bank_name]
         lo, hi = bank_code_range(bank_name)
-        mask_entries = rst_by_addr.get((bank_name, rst_addr))
+        mask_entries, state_signal = rst_by_addr.get((bank_name, rst_addr), (None, False))
         table_start = rst_addr + 1
-        end, status = resolve_table(bytes_by_addr, rst_addr, mask_entries, lo, hi)
+        end, status = resolve_table(
+            bytes_by_addr, all_mg_starts[bank_name], rst_addr, mask_entries, state_signal, lo, hi
+        )
         entries = (end - table_start) // 2
         ok_case = entries == expected_entries
         ok = ok and ok_case
@@ -178,23 +285,27 @@ def run_self_test(all_bytes, all_rst):
 def main():
     all_bytes = {}
     all_rst = {}
+    all_mg_starts = {}
     for path in BANK_FILES:
         bank_name = path.stem
-        bytes_by_addr, rst_sites = parse_bank(path)
+        bytes_by_addr, rst_sites, mg_starts = parse_bank(path)
         all_bytes[bank_name] = bytes_by_addr
         all_rst[bank_name] = rst_sites
+        all_mg_starts[bank_name] = mg_starts
 
-    if not run_self_test(all_bytes, all_rst):
+    if not run_self_test(all_bytes, all_mg_starts, all_rst):
         print("Self-test FAILED - fix the decoder before trusting the scan below.", file=sys.stderr)
         return 1
 
-    buckets = {"mask": [], "resolved": [], "oversized": [], "unresolved": []}
+    buckets = {"mask": [], "resolved": [], "state_signal": [], "oversized": [], "unresolved": []}
     for bank_name in all_bytes:
-        for bank_name2, rst_addr, start, end, status in find_rst_table_regions(bank_name, all_bytes[bank_name], all_rst[bank_name]):
+        for bank_name2, rst_addr, start, end, status in find_rst_table_regions(
+            bank_name, all_bytes[bank_name], all_mg_starts[bank_name], all_rst[bank_name]
+        ):
             buckets[status].append((bank_name, rst_addr, start, end))
 
     overlaps = []
-    for bucket in ("mask", "resolved"):
+    for bucket in ("mask", "resolved", "state_signal"):
         regions = sorted(buckets[bucket], key=lambda r: (r[0], r[2]))
         for i in range(1, len(regions)):
             prev, cur = regions[i - 1], regions[i]
@@ -216,8 +327,14 @@ def main():
         print(f"{bank_name}: rst at ${rst_addr:04x} -> table ${start:04x}-${end:04x} ({end - start} bytes)")
     print(f"-> {len(buckets['resolved'])} regions, {sum(e - s for _, _, s, e in buckets['resolved'])} bytes\n")
 
-    total = len(buckets["mask"]) + len(buckets["resolved"])
-    total_bytes = sum(e - s for _, _, s, e in buckets["mask"] + buckets["resolved"])
+    print("=== rst RST_00 inline table regions - state-signal-resolved (`ld a, [$cNNN]`")
+    print("    right before rst RST_00, boundary confirmed by the stricter resync walk) ===")
+    for bank_name, rst_addr, start, end in buckets["state_signal"]:
+        print(f"{bank_name}: rst at ${rst_addr:04x} -> table ${start:04x}-${end:04x} ({end - start} bytes)")
+    print(f"-> {len(buckets['state_signal'])} regions, {sum(e - s for _, _, s, e in buckets['state_signal'])} bytes\n")
+
+    total = len(buckets["mask"]) + len(buckets["resolved"]) + len(buckets["state_signal"])
+    total_bytes = sum(e - s for _, _, s, e in buckets["mask"] + buckets["resolved"] + buckets["state_signal"])
     print(f"=== high-confidence total: {total} regions, {total_bytes} bytes ===\n")
 
     print("=== oversized (forward heuristic found a target, but it's bigger than any known")
