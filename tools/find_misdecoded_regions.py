@@ -16,7 +16,14 @@ Finding that end point precisely needs three different strategies, in priority o
    `and $NN`, the dispatch index can only ever be one of NN+1 values, so the table has
    *exactly* that many 2-byte entries - no more, no fewer, regardless of what the bytes
    after it look like. This is the most reliable bound available and overrides anything
-   else when present.
+   else when present. One instruction is allowed to sit between the `and $NN` and the
+   `rst RST_00` without invalidating the bound, provided it's on `A_PRESERVING_RE`'s
+   safelist (`pop bc`/`pop de`/`pop hl`, or a plain store of A to memory) - i.e. it
+   provably cannot change the masked value before the dispatch reads it. Found in
+   practice at bank_001 $79bd (`and $03` / `pop hl` / `rst RST_00`): the forward-pointer
+   heuristic alone can't confirm this table because its 4 entries point backward, below
+   table_start, so it needed this one-instruction-lookback extension to be recognized as
+   the same mask-bound convention as every other `and $NN` table in this codebase.
 2. **Forward-pointer decode (heuristic).** Otherwise, decode the table as little-endian
    16-bit words and track the smallest in-range, forward-pointing target seen so far:
    when handlers are laid out directly after the table, its own entries point at exactly
@@ -66,6 +73,13 @@ BANK_FILES = sorted(SRC.glob("bank_*.asm"))
 INSN_RE = re.compile(r"^\s{4}(\S.*?)\s*; \$([0-9a-f]{4}): ((?:\$[0-9a-f]{2}\s*)+)$")
 AND_IMM_RE = re.compile(r"^and \$([0-9a-f]{2})$")
 LD_A_STATE_RE = re.compile(r"^ld a, \[\$c[0-9a-f]{3}\]$")
+# A single instruction allowed between `and $NN` and `rst RST_00` without invalidating the
+# mask bound, PROVIDED it provably never writes register A: `pop` of anything but `af`
+# (which would clobber A and the flags), or a plain store of A to memory (reads A, leaves
+# it untouched). Found in practice at bank_001 $79bd (`and $03` / `pop hl` / `rst RST_00`)
+# - the forward-pointer heuristic can't confirm that table on its own because its 4
+# entries point backward to earlier code, below table_start.
+A_PRESERVING_RE = re.compile(r"^pop (bc|de|hl)$|^ld \[\$c[0-9a-f]{3}\], a$|^ld \[hl\], a$")
 
 # Hand-built GB (LR35902) opcode-length table, used only by `resync_prefix_end` to hand-
 # decode one or two instructions forward from a candidate table-entry target and check
@@ -104,6 +118,7 @@ SELF_TEST_CASES = [
     ("bank_001", 0x4128, 6),
     ("bank_001", 0x4875, 4),  # and $03-masked: mask cap (4) matches forward decode
     ("bank_001", 0x5c3e, 4),  # and $07-masked: mask cap (8) is wrong, real table is 4
+    ("bank_001", 0x79bd, 4),  # and $03 / pop hl (A-preserving) / rst: mask still applies
 ]
 
 
@@ -114,6 +129,7 @@ def parse_bank(path):
     rst_sites = []
     mg_starts = set()
     prev_mnemonic = None
+    prev_prev_mnemonic = None
     for line in path.read_text().splitlines():
         m = INSN_RE.match(line)
         if not m:
@@ -129,8 +145,13 @@ def parse_bank(path):
                 am = AND_IMM_RE.match(prev_mnemonic)
                 if am:
                     mask_entries = int(am.group(1), 16) + 1
+                elif A_PRESERVING_RE.match(prev_mnemonic) and prev_prev_mnemonic:
+                    am = AND_IMM_RE.match(prev_prev_mnemonic)
+                    if am:
+                        mask_entries = int(am.group(1), 16) + 1
             state_signal = bool(prev_mnemonic and LD_A_STATE_RE.match(prev_mnemonic))
             rst_sites.append((addr, mask_entries, state_signal))
+        prev_prev_mnemonic = prev_mnemonic
         prev_mnemonic = mnemonic
     return bytes_by_addr, rst_sites, mg_starts
 
