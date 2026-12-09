@@ -340,13 +340,27 @@ def resolve_table(bytes_by_addr, mg_starts, label_starts, rst_addr, mask_entries
 def find_rst_table_regions(bank_name, bytes_by_addr, mg_starts, label_starts, rst_sites):
     lo, hi = bank_code_range(bank_name)
     hits = []
+    resolved_ranges = []
     for rst_addr, mask_entries, state_signal in rst_sites:
         table_start = rst_addr + 1
         end, status = resolve_table(
             bytes_by_addr, mg_starts, label_starts, rst_addr, mask_entries, state_signal, lo, hi
         )
         hits.append((bank_name, rst_addr, table_start, end, status))
-    return hits
+        if status != "unresolved":
+            resolved_ranges.append((table_start, end))
+
+    # An "unresolved" rst site whose own address falls inside another rst site's
+    # already-resolved table is not a second, independent trampoline - it's just a data
+    # byte of that table that happens to also equal RST_00's opcode ($c7), so mgbdis
+    # decodes it as its own bogus instruction too. Reclassify these rather than count them
+    # as open questions: the byte is already accounted for by the table that contains it.
+    out = []
+    for bank_name, rst_addr, table_start, end, status in hits:
+        if status == "unresolved" and any(s <= rst_addr < e for s, e in resolved_ranges):
+            status = "contained"
+        out.append((bank_name, rst_addr, table_start, end, status))
+    return out
 
 
 def run_self_test(all_bytes, all_mg_starts, all_labels, all_rst):
@@ -392,7 +406,10 @@ def main():
         print("Self-test FAILED - fix the decoder before trusting the scan below.", file=sys.stderr)
         return 1
 
-    buckets = {"mask": [], "resolved": [], "state_signal": [], "label_boundary": [], "oversized": [], "unresolved": []}
+    buckets = {
+        "mask": [], "resolved": [], "state_signal": [], "label_boundary": [],
+        "oversized": [], "contained": [], "unresolved": [],
+    }
     for bank_name in all_bytes:
         for bank_name2, rst_addr, start, end, status in find_rst_table_regions(
             bank_name, all_bytes[bank_name], all_mg_starts[bank_name], all_labels[bank_name], all_rst[bank_name]
@@ -447,6 +464,13 @@ def main():
     for bank_name, rst_addr, start, end in buckets["oversized"]:
         print(f"{bank_name}: rst at ${rst_addr:04x} -> ${start:04x}-${end:04x} ({end - start} bytes, oversized)")
     print(f"-> {len(buckets['oversized'])} oversized sites\n")
+
+    print("=== contained (this rst site's own address falls inside another rst site's already-")
+    print("    resolved table - it's a data byte that happens to equal RST_00's opcode, not a")
+    print("    second trampoline; not counted above, since those bytes are already counted) ===")
+    for bank_name, rst_addr, start, end in buckets["contained"]:
+        print(f"{bank_name}: rst at ${rst_addr:04x} (inside table ending ${end:04x})")
+    print(f"-> {len(buckets['contained'])} contained sites\n")
 
     print("=== unresolved (no plausible forward target found at all - possibly a stray $c7")
     print("    byte inside already-nonsensical data, not a real trampoline; needs manual")
