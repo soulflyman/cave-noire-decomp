@@ -3324,7 +3324,22 @@ Call_001_518a:
 ; $c51a/$c51b=6 and commits through the shared $c125=14 "camp stats" animated-commit state
 ; (bank 1 $5d96), whose 7-entry selector table at $5de8 maps 0=$c120 HP, 1=$c124 MaxHP,
 ; 2=$c129 atk, 3=$c12a def, 4=$c123 Lucky, 5=$c12b, 6=$c120 HP again - selector 6, landing
-; on HP, is what $0b actually uses. Selector 4 (the real permanent $c123/Lucky write) does
+; on HP, is what $0b actually uses.
+;
+; $01/Kaifuku shares that exact same tail (selector 0, also -> $c120): both compute the
+; staged target as min(current HP + Lucky, MaxHP) in the shared code at jr_001_51ec before
+; entering the commit state, both get consumed via the same Call_001_525a, and $5de8/$5df6
+; (the per-selector target/sound tables) resolve selectors 0 and 6 to the identical $c120
+; target and identical completion sound ($63). So Kaifuku itself heals by Lucky, not a flat
+; amount - a new fact, not previously documented - and $0b is functionally the same effect
+; under a second item ID. The one traced difference: Call_000_1066 (bank 0 $1066, the
+; commit state's per-frame redraw, called every tick) special-cases selector==6 specifically
+; to pick its "icon flicker" state from bit 4 of a frame counter instead of the bit 3 every
+; other selector (including 0) uses - so $0b's on-screen icon blinks at a different rate
+; during the heal than Kaifuku's does, even though the underlying stat change is identical.
+; Whether $0b's weight is nonzero in any per-quest/level item pool (i.e. whether a player can
+; actually find a second Kaifuku) hasn't been checked - see wiki/Item-System.md. Selector 4
+; (the real permanent $c123/Lucky write) does
 ; exist in that table, but belongs to item $06's own effect code (bank 1 $52e7, reached via
 ; the separate $50ac dispatcher, not this table) - which directly contradicts $06's
 ; previously-documented "temporary attack buff" and makes $08 the better fit for Kougeki.
