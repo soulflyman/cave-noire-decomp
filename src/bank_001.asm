@@ -105,8 +105,9 @@ jr_001_4073:
 
     dec h                                         ; $4089: $25
 
-; Warp handler (called from jr_000_36c5 in bank_000.asm when the player steps onto/
-; interacts with a tile class $0b "warp" tile). $c427/$c428 are the two room-index
+; Warp handler (called from jr_000_36c5 in bank_000.asm when the player presses A on a
+; tile class $0b "warp" tile - $3696 reads the player's *current* cell, not a move target;
+; see wiki/Dungeon-Mechanics.md "The tile-class dispatcher"). $c427/$c428 are the two room-index
 ; endpoints of this specific warp pair ($c500 is the current *room index* within the
 ; floor, distinct from $c503/$c504 which are the in-room tile row/column). Picks whichever
 ; of the two endpoints does NOT match the current room index ("teleport to the other end"),
