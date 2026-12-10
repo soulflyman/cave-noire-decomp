@@ -11385,15 +11385,20 @@ jr_000_3e75:
     ret                                           ; $3e88: $c9
 
 
-; $c125 state 23: secret-passage reveal. Entered when the player bumps into a
-; wall tile that has a pending-discovery bit set in $c20f (one bit per
-; cardinal direction). $c263 is a ~16-tick delay (the "unlock" pause the
-; player feels before being able to walk through); once it elapses, whichever
-; $c20f bit is set selects one of four per-direction handlers below, each of
-; which permanently clears that bit, mirrors the equivalent bit on the
-; neighbor room's own header (via the $206b room-link word table, the same
-; table the warp mechanic uses), and walks the player through. If no bit is
-; set (already revealed), falls back to the normal state 0/1.
+; $c125 state 23: secret-passage reveal/carve. Entered when the player bumps
+; into a wall tile that has a pending-carve bit set in $c20f (one bit per
+; cardinal direction, matched against a per-direction carve cursor in the
+; room header the $206b word table points to - the same table the warp
+; mechanic uses). $c263 is a 16-tick delay, repeated every pass: each pass,
+; whichever $c20f bit is set selects one of four per-direction handlers
+; below, which advance that direction's carve cursor by one cell and write
+; new terrain there (see wiki/Dungeon-Mechanics.md "The secret-passage
+; mechanic" for the per-axis write tables at bank 1 $4086/$402d). Only once
+; the cursor runs off the room's edge does the handler clear its $c20f bit,
+; write a ($80,$80) "done" sentinel into its own cursor slot, and switch to
+; carving the opposite direction in the linked neighbor room, so the passage
+; opens from both sides. If no bit is set (nothing left to carve this way),
+; falls back to the normal state 0/1.
 ; Confirmed live via save_003.state (room 1 -> room 2, south passage, bit 2).
 Jump_000_3e89_SecretPassageDispatch:
     ld hl, $c263                                  ; $3e89: $21 $63 $c2
