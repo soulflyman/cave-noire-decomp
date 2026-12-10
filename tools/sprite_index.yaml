@@ -51,6 +51,10 @@ terrain:
   0x23: {name: "Unidentified - sits behind an unexplained movement block", confidence: "Open"}
   0x24: {name: "Secret-passage carved cell, north/south corridor (walled east and west) - written by the carve mechanism's bank 1 $402d table, index 3", confidence: "Confirmed (user-reported; write table independently code-traced)"}
   0x25: {name: "Secret-passage carved cell, east/west corridor (walled on both north and south) - written by the carve mechanism's bank 1 $4086 table, index 3", confidence: "Confirmed (static trace of the write table at bank 1 $4086, cross-checked against two independent savestates)"}
+  0x26: {name: "Secret-passage carved cell, north/south corridor, walled on east only (west side open) - written by the carve mechanism's bank 1 $402d table, index 1", confidence: "Confirmed (write table code-traced; neighbor pattern matched exactly in scratch/states/autowalker/terrain_id_26_0017.state room 1 (1,2))"}
+  0x27: {name: "Secret-passage carved cell, north/south corridor, walled on west only (east side open) - written by the carve mechanism's bank 1 $402d table, index 2", confidence: "Confirmed (write table code-traced; neighbor pattern matched exactly in scratch/states/autowalker/terrain_id_27_0020.state room 1 (1,13))"}
+  0x28: {name: "Secret-passage carve write-table output (bank 1 $4086, index 1); code trace predicts a corridor cell walled north only, but the only two live sightings found (scratch/states/autowalker/item_type_00_0012.state room 1/4) show both neighbors solid - may also be reused as a plain static decoration tile outside the runtime carve", confidence: "Open (write table confirmed, geometric meaning unconfirmed)"}
+  0x29: {name: "Secret-passage carve write-table output (bank 1 $4086, index 2); code trace predicts a corridor cell walled south only, but the only two live sightings found (scratch/states/autowalker/item_type_00_0012.state room 1/4) show both neighbors solid - may also be reused as a plain static decoration tile outside the runtime carve", confidence: "Open (write table confirmed, geometric meaning unconfirmed)"}
 
 items:
   0x01: {name: "Heal (Kaifuku)", confidence: "Confirmed"}
