@@ -3303,9 +3303,16 @@ Call_001_518a:
 ; on HP, is what $0b actually uses. Selector 4 (the real permanent $c123/Lucky write) does
 ; exist in that table, but belongs to item $06's own effect code (bank 1 $52e7, reached via
 ; the separate $50ac dispatcher, not this table) - which directly contradicts $06's
-; documented "temporary attack buff" and would make $08 the better fit for Kougeki; a live
-; use-menu test of $06 did nothing, so this is flagged as an open question rather than
-; corrected outright - see wiki/Open-Questions.md. None of this is matched to exact
+; previously-documented "temporary attack buff" and makes $08 the better fit for Kougeki.
+; Live-confirmed end-to-end this session via a real floor pickup (an inventory-poke test
+; through the use-menu does nothing, since $06/$12/sword/shield never go through the normal
+; item-use menu at all - they're caught by the $50ac dispatcher at pickup-popup-dismiss
+; time, $c516=item type set by the pickup handler jr_000_36e0, $c512=5 meaning "A was just
+; pressed"): walking onto a $06 floor item, picking it up (enters $c125=5, the "you picked
+; up X" popup), then pressing A to dismiss it immediately pulled the item back out of its
+; inventory slot and committed Lucky 4->5 via the same $c125=14 state $0b uses - so $06 is a
+; genuine permanent **+1 Lucky**, not an attack buff. See wiki/Item-System.md and
+; wiki/Open-Questions.md for the full writeup. None of this is matched to exact
 ; StrategyWiki names yet except where noted - see wiki/Item-System.md for the up to date
 ; picture.
 Call_001_5190_ItemUseEffectDispatch:
