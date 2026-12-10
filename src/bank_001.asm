@@ -3282,16 +3282,31 @@ Call_001_518a:
 ; empty, 1=player, 2+=some other occupant, most likely a monster) - not a static
 ; 4-neighbor scan, and not terrain class. If an occupant is found, selects $c540=5 and
 ; enters the shared Fire/Kagi effect state ($c125=21) - live-confirmed this session to
-; outright kill an adjacent Crab, so this is a genuine single-target attack spell with its
-; own aim cursor, same family as Fire but gated on a monster being near the aim point
-; rather than letting the player cursor over empty floor. $13 has no cursor at all - it
-; jumps straight into the shared targeted-effect state ($c125=21, $c540=3), then
-; Call_001_56d2 walks the real 36-slot monster array ($c5c0-$c7ff, slot stride $10) for
-; every slot whose type matches $c420 (set elsewhere, not by this item), clears the
-; matched slot's class/occupied byte via Call_001_4b08, and (Call_000_2eb6) respawns it -
-; live-confirmed this session as a genuine species swap (Crab, class 6, became a
-; Tarantula, class 3, with its whole per-class stat line updated to match) - this is the
-; booklet's "transforms a monster" (Change). $08/$09 are now told
+; outright kill an adjacent Crab, so this is Faigaa, Fire's 2x2-area sibling, gated on a
+; monster being near the aim point rather than letting the player cursor over empty floor.
+; $13 has no cursor at all - it jumps straight into the shared targeted-effect state
+; ($c125=21, $c540=3), then Call_001_56d2 walks the real 36-slot monster array ($c5c0-
+; $c7ff, slot stride $10) for every slot whose offset $01 matches $c420. Both of those
+; turned out to be something other than what they look like: $c420 is just the current
+; room number ($c500, copied by ordinary room-transition code - no per-turn AI dispatch
+; loop writer of it was ever found), and offset $01 is a room-of-origin tag, not a species
+; ID (Call_001_4b08 itself uses it to index the per-room header table at bank 0 $206b and
+; decrement that room's own monster-budget byte) - so the array holds monsters from the
+; whole floor at once, and this item's "room" scoping (confirmed live: in a 5-monster,
+; 3-room test, only the 2 monsters tagged with the current room were touched) is just a
+; side effect of that tag comparison, not an explicit room-bounded loop. Call_001_4b08
+; clears the matched slot's class/occupied byte and does the room-budget decrement above;
+; Call_000_2eb6 (called from inside it) is an unrelated footprint/occupancy-grid cleanup
+; step for multi-tile monsters, not a respawn chooser. The actual replacement class comes
+; from Call_001_56fa's own tail: Call_000_10c3 rolls (per-old-class odds, bank 0 $5f7c)
+; between two candidates staged in $c264/$c265, which Call_001_4d72 (bank 1 $4d72)
+; re-derives from the current floor ($c105, capped at 7) via an 8-entry table at bank 1
+; $794d - live-confirmed this session as a genuine species swap (Crab, class 6, became a
+; Tarantula, class 3, with its whole per-class stat line updated to match, and separately
+; a Minotaur, class 19, became the same Tarantula in the 3-room test) - this is the real
+; booklet's "transforms a monster in the room" (no "weaker" qualifier found there; that's
+; a separate StrategyWiki paraphrase - see wiki/Item-System.md for why it doesn't fully
+; hold up). $08/$09 are now told
 ; apart: $08 sets a temporary
 ; ATTACK bonus ($c12e, magnitude/duration from dungeon-level-indexed tables at $512f/$5125,
 ; not Lucky, live-confirmed 5->9), $09 the DEFENSE mirror ($c130, tables at $5157/$514d,
