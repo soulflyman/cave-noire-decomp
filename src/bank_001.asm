@@ -3235,7 +3235,7 @@ Call_001_518a:
 
 ; The real master item-use effect dispatch: reads the selected inventory slot
 ; (wInventory[$c031]), stashes the item type in $c514, then jumps through an inline
-; 32-entry table (one per item type $01-$20, indexed by type-1) via `rst RST_00`. Found
+; 31-entry table (one per item type $01-$1f, indexed by type-1) via `rst RST_00`. Found
 ; while trying to identify the ~9 remaining unknown item type IDs - the generic
 ; "$c516"-keyed dispatcher at $50ac (see Call_001_50a2 and friends) turned out to only
 ; special-case sword/shield/$06/$12 and isn't the real per-item effect code after all.
@@ -3252,7 +3252,16 @@ Call_001_518a:
 ;   $0f-$11, $15-$1f          -> $525c (no-op here; $10/$11 gold and $18-$1f sword/
 ;                                       shield are handled by other systems entirely)
 ;   $12 (handled at $50ac)    -> $525c      $13 ?                       -> $56b3
-;   $14 Kagi (key)            -> $5726      $20 ?                       -> $5acd
+;   $14 Kagi (key)            -> $5726
+;
+; The table ends at $1f (index 30, -> $525c) - index 30's word sits at $51d9/$51da
+; ($5c $52, i.e. $525c), and the very next byte, $51db, is already the first byte of
+; $01/Kaifuku's own handler (`call Call_001_525a` = $cd $5a $52). Item type $20 (index
+; 31) has NO real table entry: the dispatch computes $519d+31*2 = $51db and reads the
+; "word" there anyway, which is just Kaifuku's own opcode bytes `$cd $5a` reinterpreted
+; as an address, $5acd - a table overrun, not a 32nd designed effect. $21 would overrun
+; one step further still ($51dd -> bytes $52 $af -> $af52, in the MBC2 cart-RAM echo
+; region, not ROM code) and was not tested live for that reason.
 ;
 ; Of the "?" entries: $04 scans the 4 adjacent tiles for a specific raw terrain class
 ; (same family as Call_000_2f48/Call_000_2f4c, see wiki/Dungeon-Mechanics.md) - directly
@@ -4833,6 +4842,16 @@ Call_001_5a91:
     adc $5a                                       ; $5ac7: $ce $5a
     call c, $c35a                                 ; $5ac9: $dc $5a $c3
     adc h                                         ; $5acc: $8c
+
+; Entered here, mid-instruction-stream, when item type $20 is "used" - see
+; Call_001_5190_ItemUseEffectDispatch's comment above for why (a table overrun in a
+; completely different dispatch). This address is legitimately part of a real, local
+; `rst RST_00` table used by this routine for its own purposes (base $5ac5, 2-byte
+; entries: index 0 -> $5acb = `jp $348c`, index 1 -> $5ace = the `call Call_001_76ab`
+; below, index 2 -> $5adc) - $5acd just happens to be the high address byte of entry 0's
+; `jp $348c` (`$c3 $8c $34`), which read as a fresh opcode is `$34` = `inc [hl]`, with
+; `hl` still pointing at the item's own inventory slot from the unrelated dispatch above.
+; Falling through from there lands exactly on entry 1's own code, below.
     inc [hl]                                      ; $5acd: $34
     call Call_001_76ab                            ; $5ace: $cd $ab $76
     ld a, $55                                     ; $5ad1: $3e $55
