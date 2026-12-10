@@ -168,7 +168,10 @@ jr_001_40b2:
 ; Plays the warp SFX ($4a), then - once $c267 (set to 1 by
 ; Call_001_408a_WarpToOtherRoom, cleared back to 0 once the destination tile re-check in
 ; that function passes) reads back as 0 - actually commits the staged destination: copies
-; $c509/$c50a/$c50b/$c50c (new in-room pixel/tile position) into $c501-$c504 and $c508 (new
+; $c509/$c50a (new floor-global tile position, computed by Call_000_2db5 from the destination
+; room's own $206b header byte +$0e - the room's position on the floor's room grid, not a
+; per-room "slot"; see wiki/Item-System.md's $0c row for the same conversion reused there) and
+; $c50b/$c50c (new in-room row/col) into $c501-$c504 and $c508 (new
 ; room index) into $c500, then redraws the view (Jump_000_2e57). This is the actual
 ; teleport; Call_001_408a_WarpToOtherRoom only stages it.
 Jump_001_40de_FinalizeWarp:
