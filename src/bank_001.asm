@@ -3268,24 +3268,46 @@ Call_001_518a:
 ; (Kagi) scans for raw tile $22 instead - strongly implying raw tile $22 is the Fairy
 ; Cage. $05 only checks the single facing cell (not all 4): if it has a hole/lava overlay,
 ; Call_001_4fe7 clears that overlay and paints a replacement tile from the $d600 table
-; into the room grid - confirmed Ganseki. $0c checks the same facing cell for "no obstacle
-; + floor-class terrain", then (if clear) warps the player to a position decoded from the
-; room's own $206b header, offset $0e - re-opened now that $04/$05 are Oriru/Ganseki (no
-; tile-grid write found for $0c's path, so it's neither). $0e stashes the
-; player's own position, examines all 4 neighboring tiles' classes, and if any is >1
-; (not plain floor/wall) selects $c540=5 and enters the shared Fire/Kagi effect state
-; ($c125=21) - traced that handler ($43af) into the same generic "check 4 adjacent
-; monster slots for a hit" logic ordinary combat uses, so this reads as an auto-targeted
-; attack effect, not a terrain-placement one like $04/$05, and doesn't cleanly match the
-; booklet's "transforms a monster" either - see wiki/Item-System.md. $08/$09 are now told
+; into the room grid - confirmed Ganseki. $0c opens the same free-moving cursor Fire ($03)
+; uses (bank 1 $5327, $c125=8) starting at the player's own position; on confirm (A) it
+; checks the CURSOR's current cell (not a fixed facing cell) for "no obstacle + <2 on the
+; per-room occupancy grid at bank 0 $2059" (see $0e below - this grid, not terrain class,
+; is what both items actually read), then teleports the player to the cursor's own
+; position (via the shared Call_000_2db5 room-local-to-floor-global conversion the warp
+; mechanic also uses) - live-confirmed this session as a player-aimed in-room teleport
+; (earlier readings of a "fixed per-room slot" destination were a misreading of what the
+; room header actually encodes). $0e stashes the player's own position, opens the same
+; kind of free-moving cursor ($c125=11, its own entry), and on confirm checks a 2x2 block
+; anchored at the CURSOR's current position against that same $2059 occupancy grid (0=
+; empty, 1=player, 2+=some other occupant, most likely a monster) - not a static
+; 4-neighbor scan, and not terrain class. If an occupant is found, selects $c540=5 and
+; enters the shared Fire/Kagi effect state ($c125=21) - live-confirmed this session to
+; outright kill an adjacent Crab, so this is a genuine single-target attack spell with its
+; own aim cursor, same family as Fire but gated on a monster being near the aim point
+; rather than letting the player cursor over empty floor. $13 has no cursor at all - it
+; jumps straight into the shared targeted-effect state ($c125=21, $c540=3), then
+; Call_001_56d2 walks the real 36-slot monster array ($c5c0-$c7ff, slot stride $10) for
+; every slot whose type matches $c420 (set elsewhere, not by this item), clears the
+; matched slot's class/occupied byte via Call_001_4b08, and (Call_000_2eb6) respawns it -
+; live-confirmed this session as a genuine species swap (Crab, class 6, became a
+; Tarantula, class 3, with its whole per-class stat line updated to match) - this is the
+; booklet's "transforms a monster" (Change). $08/$09 are now told
 ; apart: $08 sets a temporary
 ; ATTACK bonus ($c12e, magnitude/duration from dungeon-level-indexed tables at $512f/$5125,
-; not Lucky), $09 the DEFENSE mirror ($c130, tables at $5157/$514d) - likely Mamori. Only
-; $0b actually touches Lucky ($c120/$c123/$c124), but only computes a display value
-; ($c51a) - no write back into any Lucky stat found here, so if it's a permanent Lucky
-; boost the real commit happens later, gated on $c51b=6 once the effect animation ends.
-; None of this is matched to exact StrategyWiki names yet except where noted - see
-; wiki/Item-System.md for the up to date picture.
+; not Lucky, live-confirmed 5->9), $09 the DEFENSE mirror ($c130, tables at $5157/$514d,
+; live-confirmed 4->8) - likely Mamori. $0b is a Lucky-SCALED HEAL, not a permanent Lucky
+; increase (live-confirmed this session: HP += Lucky, BCD-clamped to MaxHP) - it stages
+; $c51a/$c51b=6 and commits through the shared $c125=14 "camp stats" animated-commit state
+; (bank 1 $5d96), whose 7-entry selector table at $5de8 maps 0=$c120 HP, 1=$c124 MaxHP,
+; 2=$c129 atk, 3=$c12a def, 4=$c123 Lucky, 5=$c12b, 6=$c120 HP again - selector 6, landing
+; on HP, is what $0b actually uses. Selector 4 (the real permanent $c123/Lucky write) does
+; exist in that table, but belongs to item $06's own effect code (bank 1 $52e7, reached via
+; the separate $50ac dispatcher, not this table) - which directly contradicts $06's
+; documented "temporary attack buff" and would make $08 the better fit for Kougeki; a live
+; use-menu test of $06 did nothing, so this is flagged as an open question rather than
+; corrected outright - see wiki/Open-Questions.md. None of this is matched to exact
+; StrategyWiki names yet except where noted - see wiki/Item-System.md for the up to date
+; picture.
 Call_001_5190_ItemUseEffectDispatch:
     ld a, [$c031]                                 ; $5190: $fa $31 $c0
     ld hl, $c140                                  ; $5193: $21 $40 $c1

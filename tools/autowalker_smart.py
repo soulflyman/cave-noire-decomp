@@ -498,15 +498,21 @@ def press_and_settle(pyboy, button: str) -> int:
 
 def use_item(pyboy, slot_index: int) -> int:
     """Item-use macro, verified this session by scripting the exact sequence against a
-    savestate and checking HP/inventory before and after each press (see commit history -
-    an earlier version pressed Down to enter the grid, which turns out to do nothing; the
-    bot was stuck opening and closing the popup forever without ever using anything):
+    savestate and checking HP/inventory before and after each press:
 
     1. A with no adjacent monster opens the use/toss/cancel popup (c125=2), top bar
        focused on tsukau (use).
     2. A SECOND A confirms tsukau and enters the item grid (c125=3), landing on slot 0
        with its name shown (e.g. "kaifuku").
-    3. Right once per slot advances the grid focus.
+    3. The grid is 2 rows x 4 columns: Down switches row, Right advances column within
+       the current row and *wraps* at 4 without crossing rows (confirmed by tracing the
+       real cursor variable, $c031, which is what Call_001_5190_ItemUseEffectDispatch
+       actually indexes $c140 with - an earlier version of this macro pressed only
+       Right, silently landing on slot_index % 4 for any slot_index > 3, since the
+       on-screen column position it was tracking wraps while $c031 doesn't move past
+       column 4 that way either; confirmed live that this used the wrong slot (consumed
+       a Dokukeshi while targeting slot 6)). One Down then (slot_index - 4) Rights reaches
+       slots 4-7.
     4. A confirms using the focused slot - inventory updates immediately, landing on the
        camp/character-stat screen (c125=14) while the HP/stat change animates in over the
        next ~150 ticks. Pressing B too early (before that animation finishes) is simply
@@ -518,6 +524,9 @@ def use_item(pyboy, slot_index: int) -> int:
     ticks = 0
     ticks += press_and_settle(pyboy, "a")  # open popup (c125=2)
     ticks += press_and_settle(pyboy, "a")  # confirm tsukau, enter grid at slot 0 (c125=3)
+    if slot_index >= 4:
+        ticks += press_and_settle(pyboy, "down")
+        slot_index -= 4
     for _ in range(slot_index):
         ticks += press_and_settle(pyboy, "right")
     ticks += press_and_settle(pyboy, "a")  # confirm use of the focused slot

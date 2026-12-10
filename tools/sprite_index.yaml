@@ -62,18 +62,18 @@ items:
   0x03: {name: "Fire (Faiyaa) - own targeting cursor, 12 dmg confirmed live", confidence: "Confirmed live"}
   0x04: {name: "Checks floor<max, clears any hole/lava overlay, writes raw terrain $10 (Stairs) into the grid", confidence: "Candidate: Oriru (strong) - mechanism matches the booklet's \"creates stairs\" exactly", notes: "Item-System#resolved-the-remaining-dispatch-entries-are-no-ops"}
   0x05: {name: "Clears a hole/lava overlay and paints a replacement tile from a lookup table - ground icon is a generic unidentified scroll", confidence: "Candidate: Ganseki (strong) - mechanism matches the booklet's \"creates a tile\" exactly; icon doesn't reveal the real item (user-reported)"}
-  0x06: {name: "Temporary Attack buff", confidence: "Confirmed (likely Kougeki)"}
+  0x06: {name: "Temporary Attack buff", confidence: "Open - contradicted by own code (bank 1 $52e7, dispatched via $50ac not the item-use table): computes a permanent BCD +1 to $c123 (Lucky), no attack byte touched; live use-menu test did nothing (probably auto-apply-on-pickup like $12), not yet re-confirmed either way", notes: "Item-System#confirmed-item-type-ids, Open-Questions#item-system"}
   0x07: {name: "Orb", confidence: "Confirmed"}
-  0x08: {name: "Temporary Attack buff, magnitude/duration from dungeon-level-indexed tables (not Lucky)", confidence: "Candidate unclear - distinguished from $09/$0b but no name match yet"}
-  0x09: {name: "Temporary Defense buff, magnitude/duration from dungeon-level-indexed tables (not Lucky)", confidence: "Candidate: Mamori (likely) - distinguished from $08 (attack)/$0b (Lucky)"}
+  0x08: {name: "Temporary Attack buff, magnitude/duration from dungeon-level-indexed tables (not Lucky)", confidence: "Live-confirmed (atk 5->9, $c12e=4, $c14c=5) - name unconfirmed, but now the leading candidate for Kougeki since $06 (above) turns out not to be an attack buff"}
+  0x09: {name: "Temporary Defense buff, magnitude/duration from dungeon-level-indexed tables (not Lucky)", confidence: "Live-confirmed (def 4->8, $c130=4, $c14c=5) - Candidate: Mamori (likely) - distinguished from $08 (attack)/$0b (Lucky-scaled heal)"}
   0x0a: {name: "Invisibility (Toumei)", confidence: "Confirmed"}
-  0x0b: {name: "Combines current Lucky with the item's bonus, capped - but only computes a display value; no write back into a Lucky stat found", confidence: "Candidate: Lucky (+1) - the only one of the three that touches Lucky, but the actual stat commit is still unlocated"}
+  0x0b: {name: "Lucky-scaled heal (HP += Lucky, BCD-clamped to MaxHP) via the $c125=14 \"camp stats\" animated-commit state, selector 6 of the $5de8 table", confidence: "Live-confirmed - previous \"Lucky +1\" hypothesis overturned; name unconfirmed"}
   0x0c: {name: "Opens the same free-moving cursor Fire ($03) uses (bank 1 $5327, $c125=8), starting at the player's own position; on confirm (A), if the cursor cell is clear+floor-class, teleports the player there (bank 1 $5343, via the shared Call_000_2db5 room-local-to-floor-global coordinate conversion the warp mechanic also uses) and consumes the item - a player-aimed in-room teleport, matching the booklet's Tobu/Fly (\"warp to another part of the room\") structurally, though the item-screen name isn't independently confirmed", confidence: "Open - mechanism code-traced in full; item name not independently confirmed"}
   0x0d: {name: "Light room (Akari)", confidence: "Confirmed"}
-  0x0e: {name: "Examines all 4 neighbors for terrain class >1, then funnels into the generic adjacent-monster-hit check (same as ordinary combat)", confidence: "Open - ruled out as Oriru/transform-monster; reads as an auto-targeted attack-like effect"}
+  0x0e: {name: "Opens a free-moving aim cursor (bank 0 $3d56, $c125=11); A checks a 2x2 block at the cursor for a monster-occupancy marker (bank 0 $2059 per-room table, not terrain), then enters the shared Fire/Kagi targeted-effect state and kills the target", confidence: "Live-confirmed (killed an adjacent Crab outright) - a Fire-like single-target attack spell; name unconfirmed"}
   0x0f: {name: "No-op in the use-dispatch (shared $525c handler, same as $10/$11/$12)", confidence: "Confirmed", notes: "Item-System#resolved-the-remaining-dispatch-entries-are-no-ops"}
   0x12: {name: "+1 Max HP (HP no Moto)", confidence: "Confirmed"}
-  0x13: {name: "Type-targeted monster effect", confidence: "Structurally traced, name unconfirmed"}
+  0x13: {name: "Transform a monster (Change) - scans the 36-slot monster array (stride $10) for type==$c420, clears the matched slot and respawns it as a different class (live: Crab class 6 -> Tarantula class 3)", confidence: "Live-confirmed - name: \"Change\""}
   0x14: {name: "Fairy Cage key (Kagi)", confidence: "Confirmed live", notes: "Dungeon-Mechanics#fairy-cage-confirmed-live-end-to-end"}
   0x15: {name: "No-op in the use-dispatch (shared $525c handler, same as $0f/$10/$11/$12)", confidence: "Confirmed", notes: "Item-System#resolved-the-remaining-dispatch-entries-are-no-ops"}
   0x16: {name: "No-op in the use-dispatch (shared $525c handler, same as $0f/$10/$11/$12)", confidence: "Confirmed", notes: "Item-System#resolved-the-remaining-dispatch-entries-are-no-ops"}
@@ -86,7 +86,7 @@ items:
   0x1d: {name: "Shield +2", confidence: "Confirmed"}
   0x1e: {name: "Shield +3", confidence: "Confirmed"}
   0x1f: {name: "Shield +5", confidence: "Confirmed"}
-  0x20: {name: "Self-upgrading item (-> $21)", confidence: "Structurally traced, name unconfirmed"}
+  0x20: {name: "Self-upgrading item (-> $21): increments its own inventory-slot byte in place via a stray instruction ($5acd) in an overlapping jp table, rather than being consumed outright", confidence: "Live-confirmed - name unconfirmed"}
 
 # Keyed by "type,class" (both hex-or-decimal ints accepted) since the glossary groups
 # sightings that way - but see Monster-System.md: CLASS, not type, is what actually

@@ -61,6 +61,7 @@ C125_STATES = {
     7: "wall bump (clears on A/B, not direction)",
     8: "Fire's free-moving targeting cursor",
     10: "Kagi (key) found a Fairy Cage to unlock - waiting for A (confirm) or B (cancel), ignores direction",
+    11: "item $0e's free-moving aim cursor - directions move it, A checks a 2x2 area for a target, B cancels",
     12: "execute attack/pickup",
     14: "camp stats screen / Select+A lock (clears on Select)",
     23: "secret-passage reveal countdown",
