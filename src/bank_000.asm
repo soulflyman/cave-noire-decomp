@@ -3228,7 +3228,7 @@ Call_000_1054:
     jp Jump_000_04aa                              ; $1063: $c3 $aa $04
 
 
-Call_000_1066:
+Call_000_1066_CampStatsCommitRedraw:
     call Call_000_04bc                            ; $1066: $cd $bc $04
     ld hl, $c518                                  ; $1069: $21 $18 $c5
     inc [hl]                                      ; $106c: $34
@@ -3288,7 +3288,7 @@ Call_000_10bb:
     ld hl, $6208                                  ; $10be: $21 $08 $62
     jr jr_000_10b6                                ; $10c1: $18 $f3
 
-Call_000_10c3:
+Call_000_10c3_RollReplacementMonsterClass:
     call Call_000_04b7                            ; $10c3: $cd $b7 $04
     ld a, [$c224]                                 ; $10c6: $fa $24 $c2
     ld hl, $5f7c                                  ; $10c9: $21 $7c $5f
@@ -7592,7 +7592,7 @@ Call_000_2911:
 
 
 Call_000_292d:
-    call Call_000_295d                            ; $292d: $cd $5d $29
+    call Call_000_295d_PixelToTilePos                            ; $292d: $cd $5d $29
     bit 0, c                                      ; $2930: $cb $41
     jr nz, jr_000_2950                            ; $2932: $20 $1c
 
@@ -7631,7 +7631,7 @@ jr_000_2952:
     ret                                           ; $295c: $c9
 
 
-Call_000_295d:
+Call_000_295d_PixelToTilePos:
     push af                                       ; $295d: $f5
     ld a, l                                       ; $295e: $7d
     and $07                                       ; $295f: $e6 $07
@@ -7665,8 +7665,8 @@ jr_000_2979:
 
 
 Call_000_2981:
-    call Call_000_299e                            ; $2981: $cd $9e $29
-    call Call_000_29ca                            ; $2984: $cd $ca $29
+    call Call_000_299e_PlaceFloorStairs                            ; $2981: $cd $9e $29
+    call Call_000_29ca_PlaceFairyCage                            ; $2984: $cd $ca $29
     call Call_000_2a10                            ; $2987: $cd $10 $2a
     call Call_000_2a46                            ; $298a: $cd $46 $2a
     call Call_000_2a6c                            ; $298d: $cd $6c $2a
@@ -7678,7 +7678,7 @@ Call_000_2981:
     ret                                           ; $299d: $c9
 
 
-Call_000_299e:
+Call_000_299e_PlaceFloorStairs:
     ld a, [$c114]                                 ; $299e: $fa $14 $c1
     ld b, a                                       ; $29a1: $47
     ld a, [$c104]                                 ; $29a2: $fa $04 $c1
@@ -7697,13 +7697,13 @@ Call_000_299e:
     call Call_000_12d9                            ; $29ba: $cd $d9 $12
     call Call_000_2a92                            ; $29bd: $cd $92 $2a
     ld a, [$c423]                                 ; $29c0: $fa $23 $c4
-    call Call_000_2ef1                            ; $29c3: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $29c3: $cd $f1 $2e
     ld a, $10                                     ; $29c6: $3e $10
     ld [bc], a                                    ; $29c8: $02
     ret                                           ; $29c9: $c9
 
 
-Call_000_29ca:
+Call_000_29ca_PlaceFairyCage:
     ld a, [$c101]                                 ; $29ca: $fa $01 $c1
     cp $04                                        ; $29cd: $fe $04
     ret nz                                        ; $29cf: $c0
@@ -7728,7 +7728,7 @@ Call_000_29ca:
     call Call_000_12d9                            ; $29ef: $cd $d9 $12
     call Call_000_2a92                            ; $29f2: $cd $92 $2a
     ld a, [$c426]                                 ; $29f5: $fa $26 $c4
-    call Call_000_2ef1                            ; $29f8: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $29f8: $cd $f1 $2e
     ld a, $22                                     ; $29fb: $3e $22
     ld [bc], a                                    ; $29fd: $02
     ld a, [$c426]                                 ; $29fe: $fa $26 $c4
@@ -7791,7 +7791,7 @@ Call_000_2a46:
 
     call Call_000_2a92                            ; $2a5f: $cd $92 $2a
     ld a, [$c427]                                 ; $2a62: $fa $27 $c4
-    call Call_000_2ef1                            ; $2a65: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $2a65: $cd $f1 $2e
     ld a, $20                                     ; $2a68: $3e $20
     ld [bc], a                                    ; $2a6a: $02
     ret                                           ; $2a6b: $c9
@@ -7813,7 +7813,7 @@ Call_000_2a6c:
 
     call Call_000_2a92                            ; $2a85: $cd $92 $2a
     ld a, [$c428]                                 ; $2a88: $fa $28 $c4
-    call Call_000_2ef1                            ; $2a8b: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $2a8b: $cd $f1 $2e
     ld a, $20                                     ; $2a8e: $3e $20
     ld [bc], a                                    ; $2a90: $02
     ret                                           ; $2a91: $c9
@@ -7874,7 +7874,7 @@ Call_000_2abe:
     call $4fe7                                    ; $2ad8: $cd $e7 $4f
     pop de                                        ; $2adb: $d1
     ld a, [$c424]                                 ; $2adc: $fa $24 $c4
-    call Call_000_2ef1                            ; $2adf: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $2adf: $cd $f1 $2e
     ld a, $11                                     ; $2ae2: $3e $11
     ld [bc], a                                    ; $2ae4: $02
     ret                                           ; $2ae5: $c9
@@ -8170,7 +8170,7 @@ jr_000_2c8c:
     ld [de], a                                    ; $2ca2: $12
     jr jr_000_2c8c                                ; $2ca3: $18 $e7
 
-Call_000_2ca5:
+Call_000_2ca5_RedrawRoomTile:
 Jump_000_2ca5:
     call Call_000_04b7                            ; $2ca5: $cd $b7 $04
     ld a, [$c107]                                 ; $2ca8: $fa $07 $c1
@@ -8183,11 +8183,11 @@ Jump_000_2cb1:
     push hl                                       ; $2cb4: $e5
     push bc                                       ; $2cb5: $c5
     ld a, [$c420]                                 ; $2cb6: $fa $20 $c4
-    call Call_000_2dfe                            ; $2cb9: $cd $fe $2d
+    call Call_000_2dfe_ReadRoomTerrainTile                            ; $2cb9: $cd $fe $2d
     call Call_000_0450                            ; $2cbc: $cd $50 $04
     pop bc                                        ; $2cbf: $c1
     ld a, b                                       ; $2cc0: $78
-    call Call_000_295d                            ; $2cc1: $cd $5d $29
+    call Call_000_295d_PixelToTilePos                            ; $2cc1: $cd $5d $29
     bit 0, c                                      ; $2cc4: $cb $41
     pop bc                                        ; $2cc6: $c1
     jr z, jr_000_2cd4                             ; $2cc7: $28 $0b
@@ -8334,7 +8334,7 @@ jr_000_2d61:
 
 
 ; Item-use popup icon-group table (32 bytes, index = item type ID $00-$1f, read by
-; Call_000_3a8f below). Decoded (not converted to `db` - the misdecoded instructions below
+; Call_000_3a8f_DrawItemUsePopupIcon below). Decoded (not converted to `db` - the misdecoded instructions below
 ; are this table's own data, see the equipment bonus tables' comment in bank_001.asm for the
 ; same convention): per-type byte -> swap nibbles -> &$0f -> *4 -> +$18 gives a tile-group
 ; base used to draw the item's icon in the "tsukau/suteru/yameru" popup (distinct from the
@@ -8413,7 +8413,7 @@ Call_000_2d7b:
     nop                                           ; $2db3: $00
     nop                                           ; $2db4: $00
 
-Call_000_2db5:
+Call_000_2db5_RoomLocalToFloorGlobalPos:
     ld hl, $206b                                  ; $2db5: $21 $6b $20
     call Call_000_041a                            ; $2db8: $cd $1a $04
     ld a, $0e                                     ; $2dbb: $3e $0e
@@ -8464,13 +8464,13 @@ jr_000_2de9:
     ret                                           ; $2dfd: $c9
 
 
-Call_000_2dfe:
+Call_000_2dfe_ReadRoomTerrainTile:
     ld c, l                                       ; $2dfe: $4d
     ld b, h                                       ; $2dff: $44
     ld hl, $2047                                  ; $2e00: $21 $47 $20
     jr jr_000_2e0a                                ; $2e03: $18 $05
 
-Call_000_2e05:
+Call_000_2e05_ReadRoomOccupancyTile:
     ld c, l                                       ; $2e05: $4d
     ld b, h                                       ; $2e06: $44
     ld hl, $2059                                  ; $2e07: $21 $59 $20
@@ -8492,7 +8492,7 @@ Call_000_2e17:
     ld a, [$c226]                                 ; $2e1b: $fa $26 $c2
     ld d, a                                       ; $2e1e: $57
     ld a, [$c227]                                 ; $2e1f: $fa $27 $c2
-    call Call_000_2e05                            ; $2e22: $cd $05 $2e
+    call Call_000_2e05_ReadRoomOccupancyTile                            ; $2e22: $cd $05 $2e
     jp Jump_000_0450                              ; $2e25: $c3 $50 $04
 
 
@@ -8550,7 +8550,7 @@ Jump_000_2e57:
     ld a, [$c504]                                 ; $2e5b: $fa $04 $c5
     ld d, a                                       ; $2e5e: $57
     ld a, [$c500]                                 ; $2e5f: $fa $00 $c5
-    call Call_000_2e05                            ; $2e62: $cd $05 $2e
+    call Call_000_2e05_ReadRoomOccupancyTile                            ; $2e62: $cd $05 $2e
     ld l, c                                       ; $2e65: $69
     ld h, b                                       ; $2e66: $60
     ld c, $01                                     ; $2e67: $0e $01
@@ -8608,7 +8608,7 @@ Call_000_2ea0:
     ld a, [$c504]                                 ; $2ea4: $fa $04 $c5
     ld d, a                                       ; $2ea7: $57
     ld a, [$c500]                                 ; $2ea8: $fa $00 $c5
-    call Call_000_2e05                            ; $2eab: $cd $05 $2e
+    call Call_000_2e05_ReadRoomOccupancyTile                            ; $2eab: $cd $05 $2e
     ld l, c                                       ; $2eae: $69
     ld h, b                                       ; $2eaf: $60
     ld c, $01                                     ; $2eb0: $0e $01
@@ -8664,8 +8664,8 @@ Call_000_2eee:
     ld l, $01                                     ; $2eee: $2e $01
     ld a, [hl]                                    ; $2ef0: $7e
 
-Call_000_2ef1:
-    call Call_000_2dfe                            ; $2ef1: $cd $fe $2d
+Call_000_2ef1_ReadRoomTileAndOverlay:
+    call Call_000_2dfe_ReadRoomTerrainTile                            ; $2ef1: $cd $fe $2d
     push hl                                       ; $2ef4: $e5
     ld [$c240], a                                 ; $2ef5: $ea $40 $c2
     bit 7, a                                      ; $2ef8: $cb $7f
@@ -8705,7 +8705,7 @@ Call_000_2f25:
     ld a, [hl]                                    ; $2f27: $7e
 
 Call_000_2f28:
-    call Call_000_2e05                            ; $2f28: $cd $05 $2e
+    call Call_000_2e05_ReadRoomOccupancyTile                            ; $2f28: $cd $05 $2e
     ld [$c242], a                                 ; $2f2b: $ea $42 $c2
     ld a, c                                       ; $2f2e: $79
     ld [$c245], a                                 ; $2f2f: $ea $45 $c2
@@ -8746,7 +8746,7 @@ jr_000_2f53:
 
     push bc                                       ; $2f62: $c5
     ld a, [$c500]                                 ; $2f63: $fa $00 $c5
-    call Call_000_2ef1                            ; $2f66: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $2f66: $cd $f1 $2e
     pop bc                                        ; $2f69: $c1
     ld a, [$c240]                                 ; $2f6a: $fa $40 $c2
     ld l, a                                       ; $2f6d: $6f
@@ -9808,7 +9808,7 @@ Call_000_35ce:
 ; slot via $4f0e and stages it into $c521/$c522 (chest tile's facing delta) and $c524
 ; (slot | $80, the "closed chest selected" flag consumed by Jump_001_5a59_ConfirmAttackOrPickup).
 Call_000_35ef_CheckClosedChestAhead:
-    call Call_000_2ef1                            ; $35ef: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $35ef: $cd $f1 $2e
     ld a, [$c241]                                 ; $35f2: $fa $41 $c2
     cp $89                                        ; $35f5: $fe $89
     scf                                           ; $35f7: $37
@@ -9837,7 +9837,7 @@ Call_000_3610:
     ld a, [$c50c]                                 ; $3614: $fa $0c $c5
     ld d, a                                       ; $3617: $57
     ld a, [$c508]                                 ; $3618: $fa $08 $c5
-    call Call_000_2ef1                            ; $361b: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $361b: $cd $f1 $2e
     call Call_000_364a                            ; $361e: $cd $4a $36
     ret nz                                        ; $3621: $c0
 
@@ -9933,7 +9933,7 @@ Call_000_3688:
     ld a, [$c504]                                 ; $369a: $fa $04 $c5
     ld d, a                                       ; $369d: $57
     ld a, [$c500]                                 ; $369e: $fa $00 $c5
-    call Call_000_2ef1                            ; $36a1: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $36a1: $cd $f1 $2e
     ld a, [$c241]                                 ; $36a4: $fa $41 $c2
     and $7f                                       ; $36a7: $e6 $7f
     cp $07                                        ; $36a9: $fe $07
@@ -10104,7 +10104,7 @@ Call_000_3772:
     ld a, [$c504]                                 ; $3776: $fa $04 $c5
     ld d, a                                       ; $3779: $57
     ld a, [$c500]                                 ; $377a: $fa $00 $c5
-    call Call_000_2ef1                            ; $377d: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $377d: $cd $f1 $2e
     ld a, [bc]                                    ; $3780: $0a
     cp $0f                                        ; $3781: $fe $0f
     ret nz                                        ; $3783: $c0
@@ -10217,7 +10217,7 @@ jr_000_381b:
 
 
     call Call_000_3a50                            ; $3824: $cd $50 $3a
-    call Call_000_3a8f                            ; $3827: $cd $8f $3a
+    call Call_000_3a8f_DrawItemUsePopupIcon                            ; $3827: $cd $8f $3a
     ld a, [$c512]                                 ; $382a: $fa $12 $c5
     rst RST_00                                    ; $382d: $c7
     and a                                         ; $382e: $a7
@@ -10724,7 +10724,7 @@ jr_000_3a6b:
 ; Draws the currently-highlighted inventory slot's icon in the item-use popup
 ; ($c125=2) - reads the slot's item type ($c031) and looks it up in the icon-group
 ; table at $2d6b (see that table's own comment above).
-Call_000_3a8f:
+Call_000_3a8f_DrawItemUsePopupIcon:
 jr_000_3a8f:
     ld hl, $3b86                                  ; $3a8f: $21 $86 $3b
     ld de, $da48                                  ; $3a92: $11 $48 $da
@@ -10835,7 +10835,7 @@ jr_000_3b0f:
 ;   $3b4e-$3b6d (32 bytes): 8 four-byte entries added to a running (e,d)
 ;                           offset by the jr_000_3a6b loop -> $da28
 ;   $3b6e-$3b85 (24 bytes): OAM template, memcpy'd by Call_000_3919 -> $da08
-;   $3b86-$3bad (40 bytes): OAM template, memcpy'd by Call_000_3a8f -> $da48
+;   $3b86-$3bad (40 bytes): OAM template, memcpy'd by Call_000_3a8f_DrawItemUsePopupIcon -> $da48
 ;                           (also partially re-read at $3b8e by
 ;                           Call_000_3aca -> $da08)
     db $18, $38, $00, $00, $18, $40, $00, $00     ; $3b26
@@ -11067,7 +11067,7 @@ Jump_000_3c85_CancelTargeting:
     ret nc                                        ; $3cbb: $d0
 
     ld a, [$c500]                                 ; $3cbc: $fa $00 $c5
-    call Call_000_2ef1                            ; $3cbf: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $3cbf: $cd $f1 $2e
     ld a, [$c241]                                 ; $3cc2: $fa $41 $c2
     bit 7, a                                      ; $3cc5: $cb $7f
     ret nz                                        ; $3cc7: $c0
@@ -11666,7 +11666,7 @@ Call_000_3fee:
     xor a                                         ; $3fee: $af
     ld [$c261], a                                 ; $3fef: $ea $61 $c2
     ld a, [$c262]                                 ; $3ff2: $fa $62 $c2
-    call Call_000_2ef1                            ; $3ff5: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $3ff5: $cd $f1 $2e
     dec bc                                        ; $3ff8: $0b
     ld a, [bc]                                    ; $3ff9: $0a
     bit 7, a                                      ; $3ffa: $cb $7f

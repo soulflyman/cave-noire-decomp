@@ -45,7 +45,7 @@ jr_001_4021:
     xor a                                         ; $4031: $af
     ld [$c261], a                                 ; $4032: $ea $61 $c2
     ld a, [$c262]                                 ; $4035: $fa $62 $c2
-    call Call_000_2ef1                            ; $4038: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $4038: $cd $f1 $2e
     ld a, $20                                     ; $403b: $3e $20
     rst RST_20                                    ; $403d: $e7
     ld a, [bc]                                    ; $403e: $0a
@@ -94,7 +94,7 @@ jr_001_4073:
     cp c                                          ; $407b: $b9
     ret nz                                        ; $407c: $c0
 
-    call Call_000_2ca5                            ; $407d: $cd $a5 $2c
+    call Call_000_2ca5_RedrawRoomTile                            ; $407d: $cd $a5 $2c
     ld a, $43                                     ; $4080: $3e $43
     call Call_000_00d9                            ; $4082: $cd $d9 $00
     ret                                           ; $4085: $c9
@@ -145,7 +145,7 @@ jr_001_40b2:
     call Call_000_12e6                            ; $40b2: $cd $e6 $12
     call Call_000_2a92                            ; $40b5: $cd $92 $2a
     ld a, [$c508]                                 ; $40b8: $fa $08 $c5
-    call Call_000_2db5                            ; $40bb: $cd $b5 $2d
+    call Call_000_2db5_RoomLocalToFloorGlobalPos                            ; $40bb: $cd $b5 $2d
     ld a, e                                       ; $40be: $7b
     ld [$c50b], a                                 ; $40bf: $ea $0b $c5
     ld a, d                                       ; $40c2: $7a
@@ -155,7 +155,7 @@ jr_001_40b2:
     ret nc                                        ; $40cc: $d0
 
     ld a, [$c508]                                 ; $40cd: $fa $08 $c5
-    call Call_000_2ef1                            ; $40d0: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $40d0: $cd $f1 $2e
     ld a, [$c241]                                 ; $40d3: $fa $41 $c2
     cp $0b                                        ; $40d6: $fe $0b
     ret nz                                        ; $40d8: $c0
@@ -168,7 +168,7 @@ jr_001_40b2:
 ; Plays the warp SFX ($4a), then - once $c267 (set to 1 by
 ; Call_001_408a_WarpToOtherRoom, cleared back to 0 once the destination tile re-check in
 ; that function passes) reads back as 0 - actually commits the staged destination: copies
-; $c509/$c50a (new floor-global tile position, computed by Call_000_2db5 from the destination
+; $c509/$c50a (new floor-global tile position, computed by Call_000_2db5_RoomLocalToFloorGlobalPos from the destination
 ; room's own $206b header byte +$0e - the room's position on the floor's room grid, not a
 ; per-room "slot"; see wiki/Item-System.md's $0c row for the same conversion reused there) and
 ; $c50b/$c50c (new in-room row/col) into $c501-$c504 and $c508 (new
@@ -317,7 +317,7 @@ jr_001_41a7:
     ld [$c23d], a                                 ; $41b0: $ea $3d $c2
     inc a                                         ; $41b3: $3c
     ld [$c541], a                                 ; $41b4: $ea $41 $c5
-    call Call_001_56d2                            ; $41b7: $cd $d2 $56
+    call Call_001_56d2_ChangeTransformMonstersInRoom                            ; $41b7: $cd $d2 $56
     jp Jump_001_4b95                              ; $41ba: $c3 $95 $4b
 
 
@@ -721,7 +721,7 @@ jr_001_4417:
     jp Jump_001_5a85                              ; $4427: $c3 $85 $5a
 
 
-    call Call_001_5a91                            ; $442a: $cd $91 $5a
+    call Call_001_5a91_MonsterDeathDropRoll                            ; $442a: $cd $91 $5a
     ld a, [$c125]                                 ; $442d: $fa $25 $c1
     cp $00                                        ; $4430: $fe $00
     ret nz                                        ; $4432: $c0
@@ -740,7 +740,7 @@ jr_001_4438:
 
     jr jr_001_4417                                ; $444b: $18 $ca
 
-    call Call_001_5a91                            ; $444d: $cd $91 $5a
+    call Call_001_5a91_MonsterDeathDropRoll                            ; $444d: $cd $91 $5a
     ld a, [$c125]                                 ; $4450: $fa $25 $c1
     cp $00                                        ; $4453: $fe $00
     ret nz                                        ; $4455: $c0
@@ -759,7 +759,7 @@ jr_001_445b:
 
     jr jr_001_4417                                ; $446e: $18 $a7
 
-    call Call_001_5a91                            ; $4470: $cd $91 $5a
+    call Call_001_5a91_MonsterDeathDropRoll                            ; $4470: $cd $91 $5a
     ld a, [$c125]                                 ; $4473: $fa $25 $c1
     cp $00                                        ; $4476: $fe $00
     ret nz                                        ; $4478: $c0
@@ -778,7 +778,7 @@ jr_001_447e:
 
     jr jr_001_4417                                ; $4491: $18 $84
 
-    call Call_001_5a91                            ; $4493: $cd $91 $5a
+    call Call_001_5a91_MonsterDeathDropRoll                            ; $4493: $cd $91 $5a
     ld a, [$c125]                                 ; $4496: $fa $25 $c1
     cp $00                                        ; $4499: $fe $00
     ret nz                                        ; $449b: $c0
@@ -1656,7 +1656,7 @@ Call_001_4960:
 
     call Call_001_497e                            ; $496b: $cd $7e $49
     call Call_001_4997                            ; $496e: $cd $97 $49
-    call Call_001_4d72                            ; $4971: $cd $72 $4d
+    call Call_001_4d72_LookupFloorReplacementClasses                            ; $4971: $cd $72 $4d
     call Call_001_4b57                            ; $4974: $cd $57 $4b
     call Call_001_4d89                            ; $4977: $cd $89 $4d
     call Call_001_4b95                            ; $497a: $cd $95 $4b
@@ -1982,7 +1982,7 @@ Call_001_4af3:
     or a                                          ; $4b06: $b7
     ret z                                         ; $4b07: $c8
 
-Call_001_4b08:
+Call_001_4b08_RemoveMonsterSlot:
 Jump_001_4b08:
     ld [$c224], a                                 ; $4b08: $ea $24 $c2
     ld de, $7915                                  ; $4b0b: $11 $15 $79
@@ -2245,9 +2245,9 @@ Call_001_4c5d:
     ld e, c                                       ; $4c69: $59
     ld d, b                                       ; $4c6a: $50
     ld a, [$c420]                                 ; $4c6b: $fa $20 $c4
-    call Call_000_2dfe                            ; $4c6e: $cd $fe $2d
+    call Call_000_2dfe_ReadRoomTerrainTile                            ; $4c6e: $cd $fe $2d
     call Call_000_0450                            ; $4c71: $cd $50 $04
-    call Call_000_295d                            ; $4c74: $cd $5d $29
+    call Call_000_295d_PixelToTilePos                            ; $4c74: $cd $5d $29
     bit 0, c                                      ; $4c77: $cb $41
     jr nz, jr_001_4cc0                            ; $4c79: $20 $45
 
@@ -2432,7 +2432,7 @@ jr_001_4d6c:
     ret                                           ; $4d71: $c9
 
 
-Call_001_4d72:
+Call_001_4d72_LookupFloorReplacementClasses:
     ld a, [$c105]                                 ; $4d72: $fa $05 $c1
     cp $07                                        ; $4d75: $fe $07
     jr c, jr_001_4d7b                             ; $4d77: $38 $02
@@ -2735,7 +2735,7 @@ jr_001_4ed5:
     ld a, [$c504]                                 ; $4edc: $fa $04 $c5
     ld d, a                                       ; $4edf: $57
     ld a, [$c500]                                 ; $4ee0: $fa $00 $c5
-    call Call_000_2ef1                            ; $4ee3: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $4ee3: $cd $f1 $2e
     ld a, [$c240]                                 ; $4ee6: $fa $40 $c2
     and $80                                       ; $4ee9: $e6 $80
     ret nz                                        ; $4eeb: $c0
@@ -2784,7 +2784,7 @@ Jump_001_4f1c:
 
 Jump_001_4f24:
     ld a, [$c201]                                 ; $4f24: $fa $01 $c2
-    call Call_000_2ef1                            ; $4f27: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $4f27: $cd $f1 $2e
     push bc                                       ; $4f2a: $c5
     call Call_001_4f0e                            ; $4f2b: $cd $0e $4f
     pop bc                                        ; $4f2e: $c1
@@ -2823,7 +2823,7 @@ Jump_001_4f3d_OpenChestRevealItem:
     ld a, [$c522]                                 ; $4f49: $fa $22 $c5
     ld d, a                                       ; $4f4c: $57
     ld a, [$c500]                                 ; $4f4d: $fa $00 $c5
-    call Call_000_2ef1                            ; $4f50: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $4f50: $cd $f1 $2e
     ld a, [$c240]                                 ; $4f53: $fa $40 $c2
     and $7f                                       ; $4f56: $e6 $7f
     ld l, a                                       ; $4f58: $6f
@@ -2916,7 +2916,7 @@ Call_001_4f77:
 Call_001_4fc5:
 jr_001_4fc5:
     ld a, [$c500]                                 ; $4fc5: $fa $00 $c5
-    call Call_000_2ef1                            ; $4fc8: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $4fc8: $cd $f1 $2e
     ld a, [$c240]                                 ; $4fcb: $fa $40 $c2
     cp $80                                        ; $4fce: $fe $80
     ret nc                                        ; $4fd0: $d0
@@ -2942,8 +2942,8 @@ jr_001_4fc5:
 ; index, and writes it into the room's tile grid ($c243-based) - i.e. fills the hole/lava
 ; with a walkable tile. Matches the official booklet's Ganseki effect exactly - see
 ; wiki/Item-System.md.
-Call_001_4fe7:
-    call Call_000_2ef1                            ; $4fe7: $cd $f1 $2e
+Call_001_4fe7_ClearHoleOverlay:
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $4fe7: $cd $f1 $2e
     ld a, [$c240]                                 ; $4fea: $fa $40 $c2
     cp $80                                        ; $4fed: $fe $80
     ret c                                         ; $4fef: $d8
@@ -3256,7 +3256,7 @@ Call_001_518a:
 ;
 ; The table ends at $1f (index 30, -> $525c) - index 30's word sits at $51d9/$51da
 ; ($5c $52, i.e. $525c), and the very next byte, $51db, is already the first byte of
-; $01/Kaifuku's own handler (`call Call_001_525a` = $cd $5a $52). Item type $20 (index
+; $01/Kaifuku's own handler (`call Call_001_525a_ClearSlotAndStaging` = $cd $5a $52). Item type $20 (index
 ; 31) has NO real table entry: the dispatch computes $519d+31*2 = $51db and reads the
 ; "word" there anyway, which is just Kaifuku's own opcode bytes `$cd $5a` reinterpreted
 ; as an address, $5acd - a table overrun, not a 32nd designed effect. $21 would overrun
@@ -3269,20 +3269,20 @@ Call_001_518a:
 ; long-mysterious "$c125 state 7/8/9" chain from earlier in this project's history, which
 ; turned out to be an item effect, not a passive mechanic). Its continuation (gated on
 ; current floor < some max-floor-like limit at $c104/$c114) clears any hole/lava overlay
-; via the same Call_001_4fe7 $05 uses, then writes raw tile $10 (confirmed Stairs) into
-; the room grid through bc, which Call_000_2ef1/Call_000_2dfe carry unchanged from the
+; via the same Call_001_4fe7_ClearHoleOverlay $05 uses, then writes raw tile $10 (confirmed Stairs) into
+; the room grid through bc, which Call_000_2ef1_ReadRoomTileAndOverlay/Call_000_2dfe_ReadRoomTerrainTile carry unchanged from the
 ; caller's hl - the same register value $05/Ganseki stores into $c243/$c244 and reloads
 ; via rst RST_08 below (traced instruction-by-instruction: no b/c write happens anywhere
 ; in between) - confirmed Oriru, same strength of evidence as $05/Ganseki below. $14
 ; (Kagi) scans for raw tile $22 instead - strongly implying raw tile $22 is the Fairy
 ; Cage. $05 only checks the single facing cell (not all 4): if it has a hole/lava overlay,
-; Call_001_4fe7 clears that overlay and paints a replacement tile from the $d600 table
+; Call_001_4fe7_ClearHoleOverlay clears that overlay and paints a replacement tile from the $d600 table
 ; into the room grid - confirmed Ganseki. $0c opens the same free-moving cursor Fire ($03)
 ; uses (bank 1 $5327, $c125=8) starting at the player's own position; on confirm (A) it
 ; checks the CURSOR's current cell (not a fixed facing cell) for "no obstacle + <2 on the
 ; per-room occupancy grid at bank 0 $2059" (see $0e below - this grid, not terrain class,
 ; is what both items actually read), then teleports the player to the cursor's own
-; position (via the shared Call_000_2db5 room-local-to-floor-global conversion the warp
+; position (via the shared Call_000_2db5_RoomLocalToFloorGlobalPos room-local-to-floor-global conversion the warp
 ; mechanic also uses) - live-confirmed this session as a player-aimed in-room teleport
 ; (earlier readings of a "fixed per-room slot" destination were a misreading of what the
 ; room header actually encodes). $0e stashes the player's own position, opens the same
@@ -3294,21 +3294,21 @@ Call_001_518a:
 ; outright kill an adjacent Crab, so this is Faigaa, Fire's 2x2-area sibling, gated on a
 ; monster being near the aim point rather than letting the player cursor over empty floor.
 ; $13 has no cursor at all - it jumps straight into the shared targeted-effect state
-; ($c125=21, $c540=3), then Call_001_56d2 walks the real 36-slot monster array ($c5c0-
+; ($c125=21, $c540=3), then Call_001_56d2_ChangeTransformMonstersInRoom walks the real 36-slot monster array ($c5c0-
 ; $c7ff, slot stride $10) for every slot whose offset $01 matches $c420. Both of those
 ; turned out to be something other than what they look like: $c420 is just the current
 ; room number ($c500, copied by ordinary room-transition code - no per-turn AI dispatch
 ; loop writer of it was ever found), and offset $01 is a room-of-origin tag, not a species
-; ID (Call_001_4b08 itself uses it to index the per-room header table at bank 0 $206b and
+; ID (Call_001_4b08_RemoveMonsterSlot itself uses it to index the per-room header table at bank 0 $206b and
 ; decrement that room's own monster-budget byte) - so the array holds monsters from the
 ; whole floor at once, and this item's "room" scoping (confirmed live: in a 5-monster,
 ; 3-room test, only the 2 monsters tagged with the current room were touched) is just a
-; side effect of that tag comparison, not an explicit room-bounded loop. Call_001_4b08
+; side effect of that tag comparison, not an explicit room-bounded loop. Call_001_4b08_RemoveMonsterSlot
 ; clears the matched slot's class/occupied byte and does the room-budget decrement above;
 ; Call_000_2eb6 (called from inside it) is an unrelated footprint/occupancy-grid cleanup
 ; step for multi-tile monsters, not a respawn chooser. The actual replacement class comes
-; from Call_001_56fa's own tail: Call_000_10c3 rolls (per-old-class odds, bank 0 $5f7c)
-; between two candidates staged in $c264/$c265, which Call_001_4d72 (bank 1 $4d72)
+; from Call_001_56fa_ChangeRespawnMonster's own tail: Call_000_10c3_RollReplacementMonsterClass rolls (per-old-class odds, bank 0 $5f7c)
+; between two candidates staged in $c264/$c265, which Call_001_4d72_LookupFloorReplacementClasses (bank 1 $4d72)
 ; re-derives from the current floor ($c105, capped at 7) via an 8-entry table at bank 1
 ; $794d - live-confirmed this session as a genuine species swap (Crab, class 6, became a
 ; Tarantula, class 3, with its whole per-class stat line updated to match, and separately
@@ -3328,11 +3328,11 @@ Call_001_518a:
 ;
 ; $01/Kaifuku shares that exact same tail (selector 0, also -> $c120): both compute the
 ; staged target as min(current HP + Lucky, MaxHP) in the shared code at jr_001_51ec before
-; entering the commit state, both get consumed via the same Call_001_525a, and $5de8/$5df6
+; entering the commit state, both get consumed via the same Call_001_525a_ClearSlotAndStaging, and $5de8/$5df6
 ; (the per-selector target/sound tables) resolve selectors 0 and 6 to the identical $c120
 ; target and identical completion sound ($63). So Kaifuku itself heals by Lucky, not a flat
 ; amount - a new fact, not previously documented - and $0b is functionally the same effect
-; under a second item ID. The one traced difference: Call_000_1066 (bank 0 $1066, the
+; under a second item ID. The one traced difference: Call_000_1066_CampStatsCommitRedraw (bank 0 $1066, the
 ; commit state's per-frame redraw, called every tick) special-cases selector==6 specifically
 ; to pick its "icon flicker" state from bit 4 of a frame counter instead of the bit 3 every
 ; other selector (including 0) uses - so $0b's on-screen icon blinks at a different rate
@@ -3421,12 +3421,12 @@ Call_001_5190_ItemUseEffectDispatch:
     ld d, d                                       ; $51d8: $52
     ld e, h                                       ; $51d9: $5c
     ld d, d                                       ; $51da: $52
-    call Call_001_525a                            ; $51db: $cd $5a $52
+    call Call_001_525a_ClearSlotAndStaging                            ; $51db: $cd $5a $52
     xor a                                         ; $51de: $af
     ld [$c51b], a                                 ; $51df: $ea $1b $c5
     jr jr_001_51ec                                ; $51e2: $18 $08
 
-    call Call_001_525a                            ; $51e4: $cd $5a $52
+    call Call_001_525a_ClearSlotAndStaging                            ; $51e4: $cd $5a $52
     ld a, $06                                     ; $51e7: $3e $06
     ld [$c51b], a                                 ; $51e9: $ea $1b $c5
 
@@ -3452,14 +3452,14 @@ jr_001_5201:
     ret                                           ; $5209: $c9
 
 
-    call Call_001_525a                            ; $520a: $cd $5a $52
+    call Call_001_525a_ClearSlotAndStaging                            ; $520a: $cd $5a $52
     xor a                                         ; $520d: $af
     ld [$c131], a                                 ; $520e: $ea $31 $c1
     ld a, $05                                     ; $5211: $3e $05
     ld [$c51b], a                                 ; $5213: $ea $1b $c5
     jr jr_001_5201                                ; $5216: $18 $e9
 
-    call Call_001_525a                            ; $5218: $cd $5a $52
+    call Call_001_525a_ClearSlotAndStaging                            ; $5218: $cd $5a $52
     call Call_001_5102                            ; $521b: $cd $02 $51
     call Call_001_5d07                            ; $521e: $cd $07 $5d
     ld a, $08                                     ; $5221: $3e $08
@@ -3472,7 +3472,7 @@ jr_001_5201:
     ld [$c51b], a                                 ; $5234: $ea $1b $c5
     jr jr_001_5201                                ; $5237: $18 $c8
 
-    call Call_001_525a                            ; $5239: $cd $5a $52
+    call Call_001_525a_ClearSlotAndStaging                            ; $5239: $cd $5a $52
     call Call_001_5102                            ; $523c: $cd $02 $51
     call Call_001_5cec                            ; $523f: $cd $ec $5c
     ld a, $09                                     ; $5242: $3e $09
@@ -3485,7 +3485,7 @@ jr_001_5201:
     ld [$c51b], a                                 ; $5255: $ea $1b $c5
     jr jr_001_5201                                ; $5258: $18 $a7
 
-Call_001_525a:
+Call_001_525a_ClearSlotAndStaging:
     xor a                                         ; $525a: $af
     ld [hl], a                                    ; $525b: $77
 
@@ -3624,7 +3624,7 @@ Jump_001_5307:
     ld a, [$c522]                                 ; $5347: $fa $22 $c5
     ld d, a                                       ; $534a: $57
     ld a, [$c500]                                 ; $534b: $fa $00 $c5
-    call Call_000_2ef1                            ; $534e: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $534e: $cd $f1 $2e
     ld a, [$c241]                                 ; $5351: $fa $41 $c2
     bit 7, a                                      ; $5354: $cb $7f
     ret nz                                        ; $5356: $c0
@@ -3636,7 +3636,7 @@ Jump_001_5307:
     ret nc                                        ; $5362: $d0
 
     ld a, [$c500]                                 ; $5363: $fa $00 $c5
-    call Call_000_2db5                            ; $5366: $cd $b5 $2d
+    call Call_000_2db5_RoomLocalToFloorGlobalPos                            ; $5366: $cd $b5 $2d
     ld a, [$c509]                                 ; $5369: $fa $09 $c5
     ld [$c501], a                                 ; $536c: $ea $01 $c5
     ld a, [$c50a]                                 ; $536f: $fa $0a $c5
@@ -3705,14 +3705,14 @@ jr_001_53b2:
     ld d, a                                       ; $53de: $57
     push de                                       ; $53df: $d5
     ld a, [$c500]                                 ; $53e0: $fa $00 $c5
-    call Call_001_4fe7                            ; $53e3: $cd $e7 $4f
+    call Call_001_4fe7_ClearHoleOverlay                            ; $53e3: $cd $e7 $4f
     pop de                                        ; $53e6: $d1
     ld a, [$c500]                                 ; $53e7: $fa $00 $c5
-    call Call_000_2ef1                            ; $53ea: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $53ea: $cd $f1 $2e
     ld a, $10                                     ; $53ed: $3e $10
     ld [bc], a                                    ; $53ef: $02
     ld b, $10                                     ; $53f0: $06 $10
-    call Call_000_2ca5                            ; $53f2: $cd $a5 $2c
+    call Call_000_2ca5_RedrawRoomTile                            ; $53f2: $cd $a5 $2c
     ld a, $46                                     ; $53f5: $3e $46
     call Call_000_00d9                            ; $53f7: $cd $d9 $00
     ld a, [$c514]                                 ; $53fa: $fa $14 $c5
@@ -3720,7 +3720,7 @@ jr_001_53b2:
     jp Jump_000_348c                              ; $5400: $c3 $8c $34
 
 
-    call Call_001_525a                            ; $5403: $cd $5a $52
+    call Call_001_525a_ClearSlotAndStaging                            ; $5403: $cd $5a $52
     call Call_001_5102                            ; $5406: $cd $02 $51
     call Call_001_5cec                            ; $5409: $cd $ec $5c
     call Call_001_5d07                            ; $540c: $cd $07 $5d
@@ -3921,9 +3921,9 @@ jr_001_5543:
     ret nz                                        ; $5575: $c0
 
     ld a, [$c500]                                 ; $5576: $fa $00 $c5
-    call Call_001_4fe7                            ; $5579: $cd $e7 $4f
+    call Call_001_4fe7_ClearHoleOverlay                            ; $5579: $cd $e7 $4f
     ld a, [$c500]                                 ; $557c: $fa $00 $c5
-    call Call_000_2ef1                            ; $557f: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $557f: $cd $f1 $2e
     ld a, [$c241]                                 ; $5582: $fa $41 $c2
     bit 7, a                                      ; $5585: $cb $7f
     ret nz                                        ; $5587: $c0
@@ -4147,7 +4147,7 @@ jr_001_56ab:
     ret                                           ; $56d1: $c9
 
 
-Call_001_56d2:
+Call_001_56d2_ChangeTransformMonstersInRoom:
     xor a                                         ; $56d2: $af
     ld [$c239], a                                 ; $56d3: $ea $39 $c2
     ld hl, $c5c0                                  ; $56d6: $21 $c0 $c5
@@ -4162,7 +4162,7 @@ jr_001_56df:
     ld [$c222], a                                 ; $56e2: $ea $22 $c2
     ld a, h                                       ; $56e5: $7c
     ld [$c223], a                                 ; $56e6: $ea $23 $c2
-    call Call_001_56fa                            ; $56e9: $cd $fa $56
+    call Call_001_56fa_ChangeRespawnMonster                            ; $56e9: $cd $fa $56
     ld hl, $c239                                  ; $56ec: $21 $39 $c2
     inc [hl]                                      ; $56ef: $34
     pop hl                                        ; $56f0: $e1
@@ -4175,7 +4175,7 @@ jr_001_56df:
     ret                                           ; $56f9: $c9
 
 
-Call_001_56fa:
+Call_001_56fa_ChangeRespawnMonster:
     ld a, [hl+]                                   ; $56fa: $2a
     or a                                          ; $56fb: $b7
     ret z                                         ; $56fc: $c8
@@ -4189,8 +4189,8 @@ Call_001_56fa:
     add $02                                       ; $5704: $c6 $02
     ld c, a                                       ; $5706: $4f
     ld a, b                                       ; $5707: $78
-    call Call_001_4b08                            ; $5708: $cd $08 $4b
-    call Call_000_10c3                            ; $570b: $cd $c3 $10
+    call Call_001_4b08_RemoveMonsterSlot                            ; $5708: $cd $08 $4b
+    call Call_000_10c3_RollReplacementMonsterClass                            ; $570b: $cd $c3 $10
     or a                                          ; $570e: $b7
     ld a, [$c264]                                 ; $570f: $fa $64 $c2
     ld b, $f0                                     ; $5712: $06 $f0
@@ -4246,11 +4246,11 @@ jr_001_573c:
     ld a, [$c522]                                 ; $575c: $fa $22 $c5
     ld d, a                                       ; $575f: $57
     ld a, [$c500]                                 ; $5760: $fa $00 $c5
-    call Call_000_2ef1                            ; $5763: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $5763: $cd $f1 $2e
     ld a, [$c266]                                 ; $5766: $fa $66 $c2
     ld [bc], a                                    ; $5769: $02
     ld b, a                                       ; $576a: $47
-    call Call_000_2ca5                            ; $576b: $cd $a5 $2c
+    call Call_000_2ca5_RedrawRoomTile                            ; $576b: $cd $a5 $2c
     ld a, $6d                                     ; $576e: $3e $6d
     call Call_000_00d9                            ; $5770: $cd $d9 $00
     ld a, $04                                     ; $5773: $3e $04
@@ -4827,7 +4827,7 @@ Jump_001_5a85:
     ret                                           ; $5a90: $c9
 
 
-Call_001_5a91:
+Call_001_5a91_MonsterDeathDropRoll:
     call Call_000_32a3                            ; $5a91: $cd $a3 $32
     call Call_001_4b95                            ; $5a94: $cd $95 $4b
     call Call_000_32b2                            ; $5a97: $cd $b2 $32
@@ -5383,7 +5383,7 @@ Call_001_5d75:
 
 
     call Call_001_5e46                            ; $5d96: $cd $46 $5e
-    call Call_000_1066                            ; $5d99: $cd $66 $10
+    call Call_000_1066_CampStatsCommitRedraw                            ; $5d99: $cd $66 $10
     ld a, [$c51b]                                 ; $5d9c: $fa $1b $c5
     cp $05                                        ; $5d9f: $fe $05
     jr z, jr_001_5dfd                             ; $5da1: $28 $5a
@@ -7498,7 +7498,7 @@ jr_001_68fb:
     ld a, [$c504]                                 ; $690a: $fa $04 $c5
     ld d, a                                       ; $690d: $57
     ld a, [$c500]                                 ; $690e: $fa $00 $c5
-    call Call_000_2ef1                            ; $6911: $cd $f1 $2e
+    call Call_000_2ef1_ReadRoomTileAndOverlay                            ; $6911: $cd $f1 $2e
     ld a, [$c241]                                 ; $6914: $fa $41 $c2
     and $7f                                       ; $6917: $e6 $7f
     cp $07                                        ; $6919: $fe $07
@@ -7684,7 +7684,7 @@ jr_001_6a02:
     ld [hl], b                                    ; $6a03: $70
     push hl                                       ; $6a04: $e5
     push de                                       ; $6a05: $d5
-    call Call_000_2ca5                            ; $6a06: $cd $a5 $2c
+    call Call_000_2ca5_RedrawRoomTile                            ; $6a06: $cd $a5 $2c
     pop de                                        ; $6a09: $d1
     pop hl                                        ; $6a0a: $e1
     ld a, $20                                     ; $6a0b: $3e $20
@@ -7719,7 +7719,7 @@ Call_001_6a21:
     push bc                                       ; $6a30: $c5
     push de                                       ; $6a31: $d5
     ld b, a                                       ; $6a32: $47
-    call Call_000_2ca5                            ; $6a33: $cd $a5 $2c
+    call Call_000_2ca5_RedrawRoomTile                            ; $6a33: $cd $a5 $2c
     pop de                                        ; $6a36: $d1
     pop bc                                        ; $6a37: $c1
     ld a, $20                                     ; $6a38: $3e $20
@@ -9831,10 +9831,10 @@ jr_001_75ea:
 
 Call_001_7605:
     ld a, [$c420]                                 ; $7605: $fa $20 $c4
-    call Call_000_2dfe                            ; $7608: $cd $fe $2d
+    call Call_000_2dfe_ReadRoomTerrainTile                            ; $7608: $cd $fe $2d
     call Call_000_0450                            ; $760b: $cd $50 $04
     ld a, [hl]                                    ; $760e: $7e
-    call Call_000_295d                            ; $760f: $cd $5d $29
+    call Call_000_295d_PixelToTilePos                            ; $760f: $cd $5d $29
     bit 0, c                                      ; $7612: $cb $41
     ret z                                         ; $7614: $c8
 
@@ -9872,10 +9872,10 @@ jr_001_7620:
 
 Call_001_763b:
     ld a, [$c420]                                 ; $763b: $fa $20 $c4
-    call Call_000_2dfe                            ; $763e: $cd $fe $2d
+    call Call_000_2dfe_ReadRoomTerrainTile                            ; $763e: $cd $fe $2d
     call Call_000_0450                            ; $7641: $cd $50 $04
     ld a, [hl]                                    ; $7644: $7e
-    call Call_000_295d                            ; $7645: $cd $5d $29
+    call Call_000_295d_PixelToTilePos                            ; $7645: $cd $5d $29
     bit 0, c                                      ; $7648: $cb $41
     ret z                                         ; $764a: $c8
 
@@ -9930,7 +9930,7 @@ jr_001_7664:
     dec l                                         ; $768f: $2d
     call Call_000_0450                            ; $7690: $cd $50 $04
     ld a, [hl]                                    ; $7693: $7e
-    call Call_000_295d                            ; $7694: $cd $5d $29
+    call Call_000_295d_PixelToTilePos                            ; $7694: $cd $5d $29
     bit 0, c                                      ; $7697: $cb $41
     ret nz                                        ; $7699: $c0
 
@@ -9943,7 +9943,7 @@ jr_001_769c:
 
     ld [hl], c                                    ; $76a1: $71
     ld b, $21                                     ; $76a2: $06 $21
-    call Call_000_2ca5                            ; $76a4: $cd $a5 $2c
+    call Call_000_2ca5_RedrawRoomTile                            ; $76a4: $cd $a5 $2c
     ld a, $ff                                     ; $76a7: $3e $ff
     or a                                          ; $76a9: $b7
     ret                                           ; $76aa: $c9
@@ -9962,7 +9962,7 @@ jr_001_76b8:
     ld a, [hl]                                    ; $76b8: $7e
     push hl                                       ; $76b9: $e5
     push bc                                       ; $76ba: $c5
-    call Call_000_295d                            ; $76bb: $cd $5d $29
+    call Call_000_295d_PixelToTilePos                            ; $76bb: $cd $5d $29
     bit 0, c                                      ; $76be: $cb $41
     pop bc                                        ; $76c0: $c1
     pop hl                                        ; $76c1: $e1
