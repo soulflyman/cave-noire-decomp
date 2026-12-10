@@ -49,8 +49,8 @@ terrain:
   0x20: {name: "Warp tile", confidence: "Confirmed live", notes: "Dungeon-Mechanics#warp"}
   0x22: {name: "Fairy Cage", confidence: "Confirmed live", notes: "Dungeon-Mechanics#fairy-cage-confirmed-live-end-to-end"}
   0x23: {name: "Unidentified - sits behind an unexplained movement block", confidence: "Open"}
-  0x24: {name: "Secret-passage opening (revealed after bumping a hidden wall)", confidence: "Confirmed (user-reported)"}
-  0x25: {name: "Unidentified - ruled out as a secret-passage transition tile (tested: never changed, $c20f stayed 0)", confidence: "Open"}
+  0x24: {name: "Secret-passage carved cell, north/south corridor (walled east and west) - written by the carve mechanism's bank 1 $402d table, index 3", confidence: "Confirmed (user-reported; write table independently code-traced)"}
+  0x25: {name: "Secret-passage carved cell, east/west corridor (walled on both north and south) - written by the carve mechanism's bank 1 $4086 table, index 3", confidence: "Confirmed (static trace of the write table at bank 1 $4086, cross-checked against two independent savestates)"}
 
 items:
   0x01: {name: "Heal (Kaifuku)", confidence: "Confirmed"}
