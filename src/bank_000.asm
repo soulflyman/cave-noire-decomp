@@ -8333,6 +8333,19 @@ jr_000_2d61:
     ret                                           ; $2d6a: $c9
 
 
+; Item-use popup icon-group table (32 bytes, index = item type ID $00-$1f, read by
+; Call_000_3a8f below). Decoded (not converted to `db` - the misdecoded instructions below
+; are this table's own data, see the equipment bonus tables' comment in bank_001.asm for the
+; same convention): per-type byte -> swap nibbles -> &$0f -> *4 -> +$18 gives a tile-group
+; base used to draw the item's icon in the "tsukau/suteru/yameru" popup (distinct from the
+; $d500/$d600 ground/chest overlay icon system documented elsewhere). Several item types
+; share the same computed group rather than getting a unique icon each - notably group
+; $1c, shared by $03/Fire, $04/Oriru, $05/Ganseki, $0b (the Kaifuku-duplicate), $0d/Akari,
+; $0e/Faigaa, and the four no-op IDs $0f/$15/$16/$17: poking any of the latter four into a
+; slot and opening this popup shows the exact same icon as $04/$05/$0b's - live-confirmed by
+; screenshot. Other groups: $20 ($01/$02/$12, the stat-affecting consumables), $24
+; ($06/$08/$09/$0a/$0c/$13, the buff/transform family), $28/$2c (swords/shields), $30
+; (just $07/Orb), $38 ($10/$11, gold).
     ld bc, $2525                                  ; $2d6b: $01 $25 $25
     dec d                                         ; $2d6e: $15
     inc d                                         ; $2d6f: $14
@@ -10708,6 +10721,9 @@ jr_000_3a6b:
     ld c, b                                       ; $3a8d: $48
     ld [hl], b                                    ; $3a8e: $70
 
+; Draws the currently-highlighted inventory slot's icon in the item-use popup
+; ($c125=2) - reads the slot's item type ($c031) and looks it up in the icon-group
+; table at $2d6b (see that table's own comment above).
 Call_000_3a8f:
 jr_000_3a8f:
     ld hl, $3b86                                  ; $3a8f: $21 $86 $3b
