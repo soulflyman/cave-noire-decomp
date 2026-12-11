@@ -4189,7 +4189,7 @@ jr_005_4fb8:
 
     and [hl]                                      ; $5270: $a6
     pop bc                                        ; $5271: $c1
-    call c, Call_000_21e3                         ; $5272: $dc $e3 $21
+    call c, Call_000_21e3_GetD700OffsetPointer                         ; $5272: $dc $e3 $21
     rst RST_38                                    ; $5275: $ff
     add a                                         ; $5276: $87
     sbc a                                         ; $5277: $9f
@@ -5736,7 +5736,7 @@ jr_005_5926:
     xor b                                         ; $594a: $a8
     db $fc                                        ; $594b: $fc
     or h                                          ; $594c: $b4
-    call z, Call_000_00cc                         ; $594d: $cc $cc $00
+    call z, Call_000_00cc_SwitchBankClearFlagAndRestoreRegisters                         ; $594d: $cc $cc $00
     add d                                         ; $5950: $82
     nop                                           ; $5951: $00
     nop                                           ; $5952: $00
@@ -11681,7 +11681,7 @@ jr_005_7367:
     jr jr_005_73a4                                ; $7381: $18 $21
 
     call nc, $f003                                ; $7383: $d4 $03 $f0
-    call nz, Call_000_2000                        ; $7386: $c4 $00 $20
+    call nz, Call_000_2000_EnqueueTileWrite                        ; $7386: $c4 $00 $20
     sbc d                                         ; $7389: $9a
     nop                                           ; $738a: $00
     jr nc, jr_005_738d                            ; $738b: $30 $00
@@ -13841,7 +13841,7 @@ jr_005_7c86:
     sub b                                         ; $7cc6: $90
     or b                                          ; $7cc7: $b0
     ld c, b                                       ; $7cc8: $48
-    call Call_000_2400                            ; $7cc9: $cd $00 $24
+    call Call_000_2400_Copy8x8BlockMirroredX                            ; $7cc9: $cd $00 $24
     stop                                          ; $7ccc: $10 $00
     nop                                           ; $7cce: $00
     sbc b                                         ; $7ccf: $98

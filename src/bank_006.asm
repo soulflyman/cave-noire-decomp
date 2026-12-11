@@ -1524,7 +1524,7 @@ jr_006_45f6:
     ld a, h                                       ; $4648: $7c
     rst RST_38                                    ; $4649: $ff
     rst RST_28                                    ; $464a: $ef
-    jp Jump_000_08c3                              ; $464b: $c3 $c3 $08
+    jp Jump_000_08c3_CheckCarryAndC00fBit4ThenCall2C                              ; $464b: $c3 $c3 $08
 
 
     nop                                           ; $464e: $00
@@ -1745,7 +1745,7 @@ jr_006_470a:
     db $db                                        ; $473a: $db
     rst RST_18                                    ; $473b: $df
     sbc $de                                       ; $473c: $de $de
-    call c, Call_000_0ad8                         ; $473e: $dc $d8 $0a
+    call c, Call_000_0ad8_JumpIfNoCarry                         ; $473e: $dc $d8 $0a
     nop                                           ; $4741: $00
 
 jr_006_4742:

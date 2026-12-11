@@ -312,7 +312,7 @@ jr_004_4102:
     db $e4                                        ; $416a: $e4
     ld d, a                                       ; $416b: $57
     and d                                         ; $416c: $a2
-    jp Jump_000_39f1                              ; $416d: $c3 $f1 $39
+    jp Jump_000_39f1_PrintThreeDigitNumber                              ; $416d: $c3 $f1 $39
 
 
     dec [hl]                                      ; $4170: $35
@@ -2880,7 +2880,7 @@ jr_004_4c5c:
     ldh [c], a                                    ; $4c85: $e2
     rst RST_00                                    ; $4c86: $c7
     pop bc                                        ; $4c87: $c1
-    call Call_000_24c3                            ; $4c88: $cd $c3 $24
+    call Call_000_24c3_CallFlagHandlers                            ; $4c88: $cd $c3 $24
     rst RST_00                                    ; $4c8b: $c7
     inc h                                         ; $4c8c: $24
 
@@ -3769,7 +3769,7 @@ jr_004_506b:
     inc e                                         ; $5074: $1c
 
 jr_004_5075:
-    call nz, Call_000_08dc                        ; $5075: $c4 $dc $08
+    call nz, Call_000_08dc_SetupFloor                        ; $5075: $c4 $dc $08
     ret nc                                        ; $5078: $d0
 
     jr c, jr_004_506b                             ; $5079: $38 $f0
@@ -10765,7 +10765,7 @@ jr_004_6ec4:
 
     xor c                                         ; $6f17: $a9
     cp l                                          ; $6f18: $bd
-    jp Jump_000_01ff                              ; $6f19: $c3 $ff $01
+    jp Jump_000_01ff_DispatchOnAValue                              ; $6f19: $c3 $ff $01
 
 
     rst RST_38                                    ; $6f1c: $ff
@@ -13386,7 +13386,7 @@ jr_004_79dc:
     ld a, a                                       ; $7a3c: $7f
     db $e3                                        ; $7a3d: $e3
     ld e, [hl]                                    ; $7a3e: $5e
-    jp Jump_000_0392                              ; $7a3f: $c3 $92 $03
+    jp Jump_000_0392_BcdSubtractClampZero                              ; $7a3f: $c3 $92 $03
 
 
 jr_004_7a42:
@@ -13666,7 +13666,7 @@ jr_004_7ae3:
     ld a, b                                       ; $7b81: $78
     rst RST_28                                    ; $7b82: $ef
     ld [hl], b                                    ; $7b83: $70
-    call c, Call_000_38e0                         ; $7b84: $dc $e0 $38
+    call c, Call_000_38e0_FillZeroesWithStride                         ; $7b84: $dc $e0 $38
     ret nz                                        ; $7b87: $c0
 
     add [hl]                                      ; $7b88: $86

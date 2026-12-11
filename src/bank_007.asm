@@ -6982,7 +6982,7 @@ Jump_007_61a1:
 
 Jump_007_6212:
     ei                                            ; $6212: $fb
-    jp nc, Jump_000_1212                          ; $6213: $d2 $12 $12
+    jp nc, Jump_000_1212_TestBitAndStoreFlag                          ; $6213: $d2 $12 $12
 
     ei                                            ; $6216: $fb
     inc b                                         ; $6217: $04
@@ -7433,10 +7433,10 @@ Jump_007_6252:
     ldh a, [$ff82]                                ; $6438: $f0 $82
     sub d                                         ; $643a: $92
     or d                                          ; $643b: $b2
-    jp nz, Jump_000_22e2                          ; $643c: $c2 $e2 $22
+    jp nz, Jump_000_22e2_ClearD600Block                          ; $643c: $c2 $e2 $22
 
     pop hl                                        ; $643f: $e1
-    jp nz, Jump_000_22e2                          ; $6440: $c2 $e2 $22
+    jp nz, Jump_000_22e2_ClearD600Block                          ; $6440: $c2 $e2 $22
 
     ld b, d                                       ; $6443: $42
     db $fc                                        ; $6444: $fc
