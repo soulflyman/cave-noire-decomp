@@ -3875,7 +3875,7 @@ Call_000_13e8_ConditionalFillBuffer:
     ld hl, $4a2a                                  ; $13ef: $21 $2a $4a
     call Call_000_041a                            ; $13f2: $cd $1a $04
     xor a                                         ; $13f5: $af
-    call Call_000_1795                            ; $13f6: $cd $95 $17
+    call Call_000_1795_DecodeTileDataByMode                            ; $13f6: $cd $95 $17
     pop af                                        ; $13f9: $f1
     add a                                         ; $13fa: $87
     ld b, a                                       ; $13fb: $47
@@ -4372,7 +4372,7 @@ jr_000_170d:
     ld c, [hl]                                    ; $171b: $4e
     inc hl                                        ; $171c: $23
     ld b, $00                                     ; $171d: $06 $00
-    call Call_000_175e                            ; $171f: $cd $5e $17
+    call Call_000_175e_ResolveRecordPointer                            ; $171f: $cd $5e $17
     call Call_000_178a_ConditionalCallAtHlAndAdvance                            ; $1722: $cd $8a $17
     jr jr_000_16f9                                ; $1725: $18 $d2
 
@@ -4400,7 +4400,7 @@ jr_000_1727:
     xor a                                         ; $173f: $af
     ld b, a                                       ; $1740: $47
     pop hl                                        ; $1741: $e1
-    call Call_000_1795                            ; $1742: $cd $95 $17
+    call Call_000_1795_DecodeTileDataByMode                            ; $1742: $cd $95 $17
     pop hl                                        ; $1745: $e1
     ld bc, $0005                                  ; $1746: $01 $05 $00
     add hl, bc                                    ; $1749: $09
@@ -4421,7 +4421,7 @@ Call_000_174c:
     ret                                           ; $175d: $c9
 
 
-Call_000_175e:
+Call_000_175e_ResolveRecordPointer:
     inc hl                                        ; $175e: $23
     ld a, [hl-]                                   ; $175f: $3a
     and $f0                                       ; $1760: $e6 $f0
@@ -4448,7 +4448,7 @@ Call_000_175e:
     push bc                                       ; $177c: $c5
     push af                                       ; $177d: $f5
     srl a                                         ; $177e: $cb $3f
-    call Call_000_1795                            ; $1780: $cd $95 $17
+    call Call_000_1795_DecodeTileDataByMode                            ; $1780: $cd $95 $17
     pop af                                        ; $1783: $f1
     pop bc                                        ; $1784: $c1
     pop de                                        ; $1785: $d1
@@ -4472,7 +4472,7 @@ Call_000_178a_ConditionalCallAtHlAndAdvance:
     ret                                           ; $1794: $c9
 
 
-Call_000_1795:
+Call_000_1795_DecodeTileDataByMode:
     dec a                                         ; $1795: $3d
     jr z, jr_000_17a4                             ; $1796: $28 $0c
 
@@ -4925,7 +4925,7 @@ Call_000_1932_LoadIndexedTileData:
     ld hl, $4a2a                                  ; $195f: $21 $2a $4a
     call Call_000_041a                            ; $1962: $cd $1a $04
     xor a                                         ; $1965: $af
-    call Call_000_1795                            ; $1966: $cd $95 $17
+    call Call_000_1795_DecodeTileDataByMode                            ; $1966: $cd $95 $17
     ret                                           ; $1969: $c9
 
 
@@ -4974,7 +4974,7 @@ Call_000_19b2:
     jp Jump_000_04aa_SwitchRomBank1                              ; $19be: $c3 $aa $04
 
 
-Call_000_19c1:
+Call_000_19c1_LoadStatScreenTiles:
     call Call_000_04cb                            ; $19c1: $cd $cb $04
     ld hl, $400b                                  ; $19c4: $21 $0b $40
     call Call_000_16f9_ExecuteCommandStream                            ; $19c7: $cd $f9 $16
@@ -5112,7 +5112,7 @@ Call_000_1ad3_CopyIndexedDataBlock:
     inc hl                                        ; $1ae9: $23
     xor a                                         ; $1aea: $af
     ld b, a                                       ; $1aeb: $47
-    call Call_000_1795                            ; $1aec: $cd $95 $17
+    call Call_000_1795_DecodeTileDataByMode                            ; $1aec: $cd $95 $17
     jp Jump_000_04aa_SwitchRomBank1                              ; $1aef: $c3 $aa $04
 
 
@@ -5128,7 +5128,7 @@ Call_000_1af2:
     inc hl                                        ; $1b07: $23
     xor a                                         ; $1b08: $af
     ld b, a                                       ; $1b09: $47
-    call Call_000_1795                            ; $1b0a: $cd $95 $17
+    call Call_000_1795_DecodeTileDataByMode                            ; $1b0a: $cd $95 $17
     ld de, $5b96                                  ; $1b0d: $11 $96 $5b
     call Call_000_188e_LoadWordFromDEAndIncrement                            ; $1b10: $cd $8e $18
     jp Jump_000_04aa_SwitchRomBank1                              ; $1b13: $c3 $aa $04
@@ -5147,7 +5147,7 @@ Call_000_1b16_LoadFloor:
     inc hl                                        ; $1b2b: $23
     xor a                                         ; $1b2c: $af
     ld b, a                                       ; $1b2d: $47
-    call Call_000_1795                            ; $1b2e: $cd $95 $17
+    call Call_000_1795_DecodeTileDataByMode                            ; $1b2e: $cd $95 $17
     ld hl, $4aae                                  ; $1b31: $21 $ae $4a
     call Call_000_16f9_ExecuteCommandStream                            ; $1b34: $cd $f9 $16
     ld de, $5cab                                  ; $1b37: $11 $ab $5c
@@ -5155,7 +5155,7 @@ Call_000_1b16_LoadFloor:
     jp Jump_000_04aa_SwitchRomBank1                              ; $1b3d: $c3 $aa $04
 
 
-Call_000_1b40:
+Call_000_1b40_CopyTileSetToVram:
     ld de, $8a80                                  ; $1b40: $11 $80 $8a
 
 jr_000_1b43:
@@ -5169,7 +5169,7 @@ jr_000_1b43:
     inc hl                                        ; $1b4f: $23
     xor a                                         ; $1b50: $af
     ld b, a                                       ; $1b51: $47
-    call Call_000_1795                            ; $1b52: $cd $95 $17
+    call Call_000_1795_DecodeTileDataByMode                            ; $1b52: $cd $95 $17
     jp Jump_000_04aa_SwitchRomBank1                              ; $1b55: $c3 $aa $04
 
 
@@ -5227,7 +5227,7 @@ Call_000_1bb1:
     ld b, $00                                     ; $1bbb: $06 $00
     inc hl                                        ; $1bbd: $23
     xor a                                         ; $1bbe: $af
-    call Call_000_1795                            ; $1bbf: $cd $95 $17
+    call Call_000_1795_DecodeTileDataByMode                            ; $1bbf: $cd $95 $17
     jp Jump_000_04aa_SwitchRomBank1                              ; $1bc2: $c3 $aa $04
 
 
@@ -5399,7 +5399,7 @@ jr_000_1d07:
     ld hl, $4a2e                                  ; $1d15: $21 $2e $4a
     call Call_000_041a                            ; $1d18: $cd $1a $04
     xor a                                         ; $1d1b: $af
-    call Call_000_1795                            ; $1d1c: $cd $95 $17
+    call Call_000_1795_DecodeTileDataByMode                            ; $1d1c: $cd $95 $17
     jp Jump_000_04aa_SwitchRomBank1                              ; $1d1f: $c3 $aa $04
 
 
@@ -5436,7 +5436,7 @@ jr_000_1d46:
     call Call_000_041a                            ; $1d5d: $cd $1a $04
     inc hl                                        ; $1d60: $23
     xor a                                         ; $1d61: $af
-    call Call_000_1795                            ; $1d62: $cd $95 $17
+    call Call_000_1795_DecodeTileDataByMode                            ; $1d62: $cd $95 $17
     jp Jump_000_04aa_SwitchRomBank1                              ; $1d65: $c3 $aa $04
 
 
@@ -6321,8 +6321,8 @@ Call_000_2298_InitializeRoom:
     call Call_000_2308_InitMonsterStatSubRecord                            ; $22aa: $cd $08 $23
     call Call_000_2328                            ; $22ad: $cd $28 $23
     call Call_000_245c                            ; $22b0: $cd $5c $24
-    call Call_000_24a8                            ; $22b3: $cd $a8 $24
-    call Call_000_2626                            ; $22b6: $cd $26 $26
+    call Call_000_24a8_DrawMonsterPlacementSlots                            ; $22b3: $cd $a8 $24
+    call Call_000_2626_ProcessMonsterPlacementTable                            ; $22b6: $cd $26 $26
     call Call_000_2724_InitMonsterPlacementTable                            ; $22b9: $cd $24 $27
     call $743f                                    ; $22bc: $cd $3f $74
     call Call_000_2981_PlaceFloorSpecialFeatures                            ; $22bf: $cd $81 $29
@@ -6357,7 +6357,7 @@ Call_000_22f0:
     ld [$c107], a                                 ; $22f6: $ea $07 $c1
 
 Call_000_22f9:
-    call Call_000_19c1                            ; $22f9: $cd $c1 $19
+    call Call_000_19c1_LoadStatScreenTiles                            ; $22f9: $cd $c1 $19
     ld a, [$c107]                                 ; $22fc: $fa $07 $c1
     rst RST_00                                    ; $22ff: $c7
     add d                                         ; $2300: $82
@@ -6389,7 +6389,7 @@ Call_000_2308_InitMonsterStatSubRecord:
 
 Call_000_2328:
     call Call_000_2338_ExpandBitmask                            ; $2328: $cd $38 $23
-    call Call_000_23c2                            ; $232b: $cd $c2 $23
+    call Call_000_23c2_CopyTileBufferViaD000                            ; $232b: $cd $c2 $23
     call Call_000_23eb_CopyBlockIfFlag                            ; $232e: $cd $eb $23
     call Call_000_2415_Rotate8x8BlockCCW                            ; $2331: $cd $15 $24
     call Call_000_2442                            ; $2334: $cd $42 $24
@@ -6500,7 +6500,7 @@ jr_000_23b9:
     ret                                           ; $23c1: $c9
 
 
-Call_000_23c2:
+Call_000_23c2_CopyTileBufferViaD000:
     ld a, [$c200]                                 ; $23c2: $fa $00 $c2
     bit 0, a                                      ; $23c5: $cb $47
     ret z                                         ; $23c7: $c8
@@ -6628,7 +6628,7 @@ Call_000_245c:
 jr_000_2461:
     push bc                                       ; $2461: $c5
     push hl                                       ; $2462: $e5
-    call Call_000_246f                            ; $2463: $cd $6f $24
+    call Call_000_246f_ProcessTileRotationEntry                            ; $2463: $cd $6f $24
     pop hl                                        ; $2466: $e1
     ld a, $20                                     ; $2467: $3e $20
     rst RST_28                                    ; $2469: $ef
@@ -6639,7 +6639,7 @@ jr_000_2461:
     ret                                           ; $246e: $c9
 
 
-Call_000_246f:
+Call_000_246f_ProcessTileRotationEntry:
     ld a, [hl+]                                   ; $246f: $2a
     or a                                          ; $2470: $b7
     ret z                                         ; $2471: $c8
@@ -6698,7 +6698,7 @@ Call_000_24a4:
     ret                                           ; $24a7: $c9
 
 
-Call_000_24a8:
+Call_000_24a8_DrawMonsterPlacementSlots:
     ld hl, $c300                                  ; $24a8: $21 $00 $c3
     ld b, $09                                     ; $24ab: $06 $09
 
@@ -6965,7 +6965,7 @@ Call_000_25e4:
     ret                                           ; $2625: $c9
 
 
-Call_000_2626:
+Call_000_2626_ProcessMonsterPlacementTable:
     ld a, $01                                     ; $2626: $3e $01
     ld [$c201], a                                 ; $2628: $ea $01 $c2
     ld hl, $c300                                  ; $262b: $21 $00 $c3
@@ -7203,7 +7203,7 @@ jr_000_2733:
     push hl                                       ; $2742: $e5
     call Call_000_2776_ProcessMonsterPlacementSlot                            ; $2743: $cd $76 $27
     pop hl                                        ; $2746: $e1
-    call Call_000_2752                            ; $2747: $cd $52 $27
+    call Call_000_2752_WriteMonsterPlacementEntry                            ; $2747: $cd $52 $27
     pop bc                                        ; $274a: $c1
     inc c                                         ; $274b: $0c
     dec b                                         ; $274c: $05
@@ -7212,7 +7212,7 @@ jr_000_2733:
     jp Jump_000_04aa_SwitchRomBank1                              ; $274f: $c3 $aa $04
 
 
-Call_000_2752:
+Call_000_2752_WriteMonsterPlacementEntry:
     ld e, l                                       ; $2752: $5d
     ld d, h                                       ; $2753: $54
     ld a, $09                                     ; $2754: $3e $09
@@ -8102,7 +8102,7 @@ jr_000_2c38:
 
 Call_000_2c45:
     ld a, [$c14b]                                 ; $2c45: $fa $4b $c1
-    call Call_000_1b40                            ; $2c48: $cd $40 $1b
+    call Call_000_1b40_CopyTileSetToVram                            ; $2c48: $cd $40 $1b
     ld a, [$c514]                                 ; $2c4b: $fa $14 $c5
     call Call_000_1b58                            ; $2c4e: $cd $58 $1b
     ret                                           ; $2c51: $c9
