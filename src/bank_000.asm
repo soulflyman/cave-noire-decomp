@@ -1544,7 +1544,7 @@ jr_000_0647:
     call Call_000_0332_CompareHlDe                            ; $0685: $cd $32 $03
     ld a, $19                                     ; $0688: $3e $19
     call z, Call_000_00d9                         ; $068a: $cc $d9 $00
-    call Call_000_203e                            ; $068d: $cd $3e $20
+    call Call_000_203e_DecrementPointerAndTestZero                            ; $068d: $cd $3e $20
     ret nz                                        ; $0690: $c0
 
     jp Jump_000_063c_IncrementC008ClearC009                              ; $0691: $c3 $3c $06
@@ -2387,7 +2387,7 @@ jr_000_0b85:
     ret                                           ; $0bac: $c9
 
 
-Call_000_0bad:
+Call_000_0bad_TransitionToState5IfC10eSet:
 jr_000_0bad:
     call $6902                                    ; $0bad: $cd $02 $69
     ld a, [$c10e]                                 ; $0bb0: $fa $0e $c1
@@ -2549,7 +2549,7 @@ jr_000_0c9d:
 
 jr_000_0cc6:
     ld [$c149], a                                 ; $0cc6: $ea $49 $c1
-    call Call_000_0d3d                            ; $0cc9: $cd $3d $0d
+    call Call_000_0d3d_AdvanceFloorTransitionAnimFrame                            ; $0cc9: $cd $3d $0d
     ld a, $05                                     ; $0ccc: $3e $05
     jp Jump_000_0262                              ; $0cce: $c3 $62 $02
 
@@ -2568,13 +2568,13 @@ jr_000_0cc6:
     ld a, [hl]                                    ; $0ce8: $7e
     cp $0a                                        ; $0ce9: $fe $0a
 
-Jump_000_0ceb:
+Jump_000_0ceb_MaybeTransitionOrPlaySound41:
     jr z, jr_000_0cf3                             ; $0ceb: $28 $06
 
     or a                                          ; $0ced: $b7
     ret nz                                        ; $0cee: $c0
 
-    call Call_000_0bad                            ; $0cef: $cd $ad $0b
+    call Call_000_0bad_TransitionToState5IfC10eSet                            ; $0cef: $cd $ad $0b
     ret                                           ; $0cf2: $c9
 
 
@@ -2629,7 +2629,7 @@ jr_000_0d35:
     and $0f                                       ; $0d38: $e6 $0f
     jp z, Jump_000_32a3_ClearSpriteOam                           ; $0d3a: $ca $a3 $32
 
-Call_000_0d3d:
+Call_000_0d3d_AdvanceFloorTransitionAnimFrame:
 jr_000_0d3d:
     ld a, [$da00]                                 ; $0d3d: $fa $00 $da
     inc a                                         ; $0d40: $3c
@@ -4491,8 +4491,8 @@ jr_000_17a4:
     ld b, $0e                                     ; $17a5: $06 $0e
 
 jr_000_17a7:
-    call Call_000_17f7                            ; $17a7: $cd $f7 $17
-    call Call_000_17f7                            ; $17aa: $cd $f7 $17
+    call Call_000_17f7_SwapIndexedByte                            ; $17a7: $cd $f7 $17
+    call Call_000_17f7_SwapIndexedByte                            ; $17aa: $cd $f7 $17
     ld a, b                                       ; $17ad: $78
     ld b, $04                                     ; $17ae: $06 $04
     sub b                                         ; $17b0: $90
@@ -4538,8 +4538,8 @@ jr_000_17d5:
     ld b, $0e                                     ; $17d6: $06 $0e
 
 jr_000_17d8:
-    call Call_000_1808                            ; $17d8: $cd $08 $18
-    call Call_000_1808                            ; $17db: $cd $08 $18
+    call Call_000_1808_SwapIndexedByteReversed                            ; $17d8: $cd $08 $18
+    call Call_000_1808_SwapIndexedByteReversed                            ; $17db: $cd $08 $18
     ld a, b                                       ; $17de: $78
     ld b, $04                                     ; $17df: $06 $04
     sub b                                         ; $17e1: $90
@@ -4564,7 +4564,7 @@ jr_000_17d8:
     ret                                           ; $17f6: $c9
 
 
-Call_000_17f7:
+Call_000_17f7_SwapIndexedByte:
     push hl                                       ; $17f7: $e5
     ld c, [hl]                                    ; $17f8: $4e
     push bc                                       ; $17f9: $c5
@@ -4586,7 +4586,7 @@ Jump_000_1801:
     ret                                           ; $1807: $c9
 
 
-Call_000_1808:
+Call_000_1808_SwapIndexedByteReversed:
     push hl                                       ; $1808: $e5
     ld c, [hl]                                    ; $1809: $4e
     push bc                                       ; $180a: $c5
@@ -5025,7 +5025,7 @@ Call_000_1a03_ExecuteCommandStreamSequence:
     jp Jump_000_04aa_SwitchRomBank1                              ; $1a2e: $c3 $aa $04
 
 
-Call_000_1a31:
+Call_000_1a31_LoadScreenGraphics:
     call Call_000_04c6                            ; $1a31: $cd $c6 $04
     ld hl, $6f98                                  ; $1a34: $21 $98 $6f
     call Call_000_16f9_ExecuteCommandStream                            ; $1a37: $cd $f9 $16
@@ -5711,7 +5711,7 @@ jr_000_1f39:
     ld hl, $0080                                  ; $1f47: $21 $80 $00
     jr jr_000_1f39                                ; $1f4a: $18 $ed
 
-    call Call_000_203e                            ; $1f4c: $cd $3e $20
+    call Call_000_203e_DecrementPointerAndTestZero                            ; $1f4c: $cd $3e $20
 
 Call_000_1f4f:
     ret nz                                        ; $1f4f: $c0
@@ -5723,7 +5723,7 @@ Call_000_1f4f:
     ld hl, $0080                                  ; $1f56: $21 $80 $00
     jr jr_000_1f39                                ; $1f59: $18 $de
 
-    call Call_000_203e                            ; $1f5b: $cd $3e $20
+    call Call_000_203e_DecrementPointerAndTestZero                            ; $1f5b: $cd $3e $20
     jr z, jr_000_1f84                             ; $1f5e: $28 $24
 
     ld hl, $c510                                  ; $1f60: $21 $10 $c5
@@ -5879,7 +5879,7 @@ Call_000_201c_GetPackedNibbles:
     ret                                           ; $203d: $c9
 
 
-Call_000_203e:
+Call_000_203e_DecrementPointerAndTestZero:
     ld hl, $c039                                  ; $203e: $21 $39 $c0
     rst RST_08                                    ; $2041: $cf
     dec hl                                        ; $2042: $2b
@@ -6656,7 +6656,7 @@ Call_000_246f_ProcessTileRotationEntry:
     pop hl                                        ; $247f: $e1
     inc hl                                        ; $2480: $23
     inc hl                                        ; $2481: $23
-    call Call_000_2497                            ; $2482: $cd $97 $24
+    call Call_000_2497_SwapAndSubtractFrom9                            ; $2482: $cd $97 $24
     ret                                           ; $2485: $c9
 
 
@@ -6678,7 +6678,7 @@ Call_000_2486_SwapAndSubtractFrom7:
     ret                                           ; $2496: $c9
 
 
-Call_000_2497:
+Call_000_2497_SwapAndSubtractFrom9:
     rr b                                          ; $2497: $cb $18
     ret nc                                        ; $2499: $d0
 
@@ -7350,14 +7350,14 @@ jr_000_2800:
     cp $09                                        ; $280a: $fe $09
     ret z                                         ; $280c: $c8
 
-    call Call_000_2813                            ; $280d: $cd $13 $28
+    call Call_000_2813_ScanLeftBoundaryToC20D                            ; $280d: $cd $13 $28
     dec l                                         ; $2810: $2d
     jr jr_000_2800                                ; $2811: $18 $ed
 
-Call_000_2813:
+Call_000_2813_ScanLeftBoundaryToC20D:
     ld de, $6288                                  ; $2813: $11 $88 $62
     ld bc, $62b3                                  ; $2816: $01 $b3 $62
-    call Call_000_2854                            ; $2819: $cd $54 $28
+    call Call_000_2854_MarkRoomBoundaryTiles                            ; $2819: $cd $54 $28
     ret                                           ; $281c: $c9
 
 
@@ -7386,14 +7386,14 @@ jr_000_282a:
     cp $09                                        ; $2834: $fe $09
     ret z                                         ; $2836: $c8
 
-    call Call_000_283d                            ; $2837: $cd $3d $28
+    call Call_000_283d_ScanRightBoundaryToC20E                            ; $2837: $cd $3d $28
     inc l                                         ; $283a: $2c
     jr jr_000_282a                                ; $283b: $18 $ed
 
-Call_000_283d:
+Call_000_283d_ScanRightBoundaryToC20E:
     ld de, $62de                                  ; $283d: $11 $de $62
     ld bc, $6309                                  ; $2840: $01 $09 $63
-    call Call_000_2854                            ; $2843: $cd $54 $28
+    call Call_000_2854_MarkRoomBoundaryTiles                            ; $2843: $cd $54 $28
     ret                                           ; $2846: $c9
 
 
@@ -7411,7 +7411,7 @@ jr_000_284f:
     ret                                           ; $2853: $c9
 
 
-Call_000_2854:
+Call_000_2854_MarkRoomBoundaryTiles:
     push hl                                       ; $2854: $e5
     ld [hl], $09                                  ; $2855: $36 $09
     ld a, $20                                     ; $2857: $3e $20
@@ -7441,12 +7441,12 @@ jr_000_2867:
     cp $09                                        ; $2871: $fe $09
     ret z                                         ; $2873: $c8
 
-    call Call_000_287c                            ; $2874: $cd $7c $28
+    call Call_000_287c_ScanUpBoundaryToC20C                            ; $2874: $cd $7c $28
     ld a, $20                                     ; $2877: $3e $20
     rst RST_10                                    ; $2879: $d7
     jr jr_000_2867                                ; $287a: $18 $eb
 
-Call_000_287c:
+Call_000_287c_ScanUpBoundaryToC20C:
     ld de, $6334                                  ; $287c: $11 $34 $63
     ld bc, $635f                                  ; $287f: $01 $5f $63
     call Call_000_28c5_WriteThreeByteWindow                            ; $2882: $cd $c5 $28
@@ -8526,7 +8526,7 @@ Jump_000_2e45:
 
     ld a, [hl]                                    ; $2e46: $7e
 
-Jump_000_2e47:
+Jump_000_2e47_OrFlagAtOffset20:
     ld de, $0020                                  ; $2e47: $11 $20 $00
     add hl, de                                    ; $2e4a: $19
     or [hl]                                       ; $2e4b: $b6
@@ -8615,7 +8615,7 @@ Call_000_2ea0_ReadRoomOccupancyTileAtStoredPosition:
     ld a, $01                                     ; $2eb2: $3e $01
     jr jr_000_2ec0                                ; $2eb4: $18 $0a
 
-Call_000_2eb6:
+Call_000_2eb6_DispatchByOccupantSizeTier:
     call Call_000_2e17_ReadRoomOccupancyTileWithGlobals                            ; $2eb6: $cd $17 $2e
     ld a, [$c23a]                                 ; $2eb9: $fa $3a $c2
     ld c, a                                       ; $2ebc: $4f
@@ -9331,7 +9331,7 @@ Jump_000_32ff:
     ld a, $24                                     ; $3302: $3e $24
     jr jr_000_32f6                                ; $3304: $18 $f0
 
-Call_000_3306:
+Call_000_3306_DrawOamPairTile70:
 jr_000_3306:
     call Call_000_32b9_SetTwoOamEntries                            ; $3306: $cd $b9 $32
     ld a, $70                                     ; $3309: $3e $70
@@ -9534,7 +9534,7 @@ Call_000_33f5_HandleStartSelectInput:
     ld [$c125], a                                 ; $3409: $ea $25 $c1
     call Call_000_3743_CheckAnyPointWithinOne                            ; $340c: $cd $43 $37
     call Call_000_3772_CheckRoomTileFor0F                            ; $340f: $cd $72 $37
-    call Call_000_3787                            ; $3412: $cd $87 $37
+    call Call_000_3787_CheckConditionAndDispatch                            ; $3412: $cd $87 $37
     ld a, [$c00f]                                 ; $3415: $fa $0f $c0
     and $c0                                       ; $3418: $e6 $c0
     ret z                                         ; $341a: $c8
@@ -10112,7 +10112,7 @@ Call_000_3772_CheckRoomTileFor0F:
     jp Jump_000_332b_WriteTwoSpriteEntries                              ; $3784: $c3 $2b $33
 
 
-Call_000_3787:
+Call_000_3787_CheckConditionAndDispatch:
     ld a, [$c510]                                 ; $3787: $fa $10 $c5
     ld c, a                                       ; $378a: $4f
     call Call_000_2f3f                            ; $378b: $cd $3f $2f
@@ -10462,7 +10462,7 @@ jr_000_3955:
     jp Jump_000_39ff_RenderHudDigit                              ; $395d: $c3 $ff $39
 
 
-Jump_000_3960:
+Jump_000_3960_CheckMonsterSizeTierForExtraAnim:
     ld a, [$c524]                                 ; $3960: $fa $24 $c5
     sub $02                                       ; $3963: $d6 $02
     jr c, jr_000_3987                             ; $3965: $38 $20
@@ -10856,7 +10856,7 @@ jr_000_3b0f:
     db $80, $64, $00, $00, $80, $6d, $00, $00     ; $3b9e
     db $80, $76, $00, $00, $80, $7f, $00, $00     ; $3ba6
     call Call_000_32a3                            ; $3bae: $cd $a3 $32
-    call Call_000_3bc6                            ; $3bb1: $cd $c6 $3b
+    call Call_000_3bc6_DispatchViaRstJumpTable                            ; $3bb1: $cd $c6 $3b
     call Call_000_32b2                            ; $3bb4: $cd $b2 $32
     call $581d                                    ; $3bb7: $cd $1d $58
     ld a, [$c126]                                 ; $3bba: $fa $26 $c1
@@ -10870,7 +10870,7 @@ jr_000_3b0f:
 jr_000_3bc4:
     jr c, @+$3e                                   ; $3bc4: $38 $3c
 
-Call_000_3bc6:
+Call_000_3bc6_DispatchViaRstJumpTable:
     ld a, [$c512]                                 ; $3bc6: $fa $12 $c5
     rst RST_00                                    ; $3bc9: $c7
     ld c, c                                       ; $3bca: $49
@@ -10888,7 +10888,7 @@ Call_000_3bc6:
     add l                                         ; $3bd6: $85
     inc a                                         ; $3bd7: $3c
     call Call_000_32a3                            ; $3bd8: $cd $a3 $32
-    call Call_000_3bc6                            ; $3bdb: $cd $c6 $3b
+    call Call_000_3bc6_DispatchViaRstJumpTable                            ; $3bdb: $cd $c6 $3b
     call Call_000_32b2                            ; $3bde: $cd $b2 $32
     call $581d                                    ; $3be1: $cd $1d $58
     ld a, [$c126]                                 ; $3be4: $fa $26 $c1
@@ -10938,7 +10938,7 @@ jr_000_3c2c:
 
 
 ; Combat/interaction target-selection sub-dispatch (reached from Call_000_3bae's $c126
-; lookup at $3bbd, itself reached via Call_000_3bc6 on every new button press while
+; lookup at $3bbd, itself reached via Call_000_3bc6_DispatchViaRstJumpTable on every new button press while
 ; $c125==6, the "adjacent target selection" state). $c126==1 (a new direction was accepted
 ; as the current target by Call_000_3c4f_TrySelectDirection) lands here and falls back to
 ; $c125=1 - the same "commit facing/position" handler used by plain movement - since
@@ -11558,7 +11558,7 @@ Call_000_3f56_FinalizeSecretPassageDir0:
     ld d, [hl]                                    ; $3f69: $56
     push hl                                       ; $3f6a: $e5
     push de                                       ; $3f6b: $d5
-    call Call_000_3fee                            ; $3f6c: $cd $ee $3f
+    call Call_000_3fee_CheckEastWestNeighborWalls                            ; $3f6c: $cd $ee $3f
     pop de                                        ; $3f6f: $d1
     pop hl                                        ; $3f70: $e1
     dec l                                         ; $3f71: $2d
@@ -11587,7 +11587,7 @@ Call_000_3f7c_FinalizeSecretPassageDir2:
     ld d, [hl]                                    ; $3f8f: $56
     push hl                                       ; $3f90: $e5
     push de                                       ; $3f91: $d5
-    call Call_000_3fee                            ; $3f92: $cd $ee $3f
+    call Call_000_3fee_CheckEastWestNeighborWalls                            ; $3f92: $cd $ee $3f
     pop de                                        ; $3f95: $d1
     pop hl                                        ; $3f96: $e1
     dec l                                         ; $3f97: $2d
@@ -11662,7 +11662,7 @@ Call_000_3fc9_FinalizeSecretPassageDir3:
     ret                                           ; $3fed: $c9
 
 
-Call_000_3fee:
+Call_000_3fee_CheckEastWestNeighborWalls:
     xor a                                         ; $3fee: $af
     ld [$c261], a                                 ; $3fef: $ea $61 $c2
     ld a, [$c262]                                 ; $3ff2: $fa $62 $c2

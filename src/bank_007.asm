@@ -6338,7 +6338,7 @@ jr_007_5e76:
 
     ld [hl], d                                    ; $5ef6: $72
     db $e3                                        ; $5ef7: $e3
-    jp nz, Jump_000_0ceb                          ; $5ef8: $c2 $eb $0c
+    jp nz, Jump_000_0ceb_MaybeTransitionOrPlaySound41                          ; $5ef8: $c2 $eb $0c
 
     inc bc                                        ; $5efb: $03
     rst RST_28                                    ; $5efc: $ef

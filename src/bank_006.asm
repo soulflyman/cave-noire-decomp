@@ -11901,7 +11901,7 @@ jr_006_72ac:
     inc b                                         ; $7304: $04
     call z, $fe04                                 ; $7305: $cc $04 $fe
     inc b                                         ; $7308: $04
-    call z, Call_000_3306                         ; $7309: $cc $06 $33
+    call z, Call_000_3306_DrawOamPairTile70                         ; $7309: $cc $06 $33
     add [hl]                                      ; $730c: $86
     ccf                                           ; $730d: $3f
     inc sp                                        ; $730e: $33
