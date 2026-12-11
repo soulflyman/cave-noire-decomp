@@ -497,7 +497,7 @@ jr_002_4205:
     rst RST_08                                    ; $4207: $cf
     ld c, l                                       ; $4208: $4d
     ld c, l                                       ; $4209: $4d
-    call Call_000_044d                            ; $420a: $cd $4d $04
+    call Call_000_044d_StoreHToDAndPopHl                            ; $420a: $cd $4d $04
     call $0181                                    ; $420d: $cd $81 $01
     inc bc                                        ; $4210: $03
     nop                                           ; $4211: $00
@@ -3882,7 +3882,7 @@ jr_002_5086:
     jp nc, $bcfe                                  ; $50d0: $d2 $fe $bc
 
     ld a, h                                       ; $50d3: $7c
-    jp c, Jump_000_26fe                           ; $50d4: $da $fe $26
+    jp c, Jump_000_26fe_WriteDAndAdvance32                           ; $50d4: $da $fe $26
 
     and $f0                                       ; $50d7: $e6 $f0
     ldh a, [$fff0]                                ; $50d9: $f0 $f0
@@ -4120,7 +4120,7 @@ jr_002_51c0:
 
 
     cp l                                          ; $51cc: $bd
-    jp Jump_000_03fd                              ; $51cd: $c3 $fd $03
+    jp Jump_000_03fd_Divide16ShiftStep                              ; $51cd: $c3 $fd $03
 
 
     db $fd                                        ; $51d0: $fd
@@ -4180,7 +4180,7 @@ jr_002_51c0:
     ld a, l                                       ; $520a: $7d
     ld b, e                                       ; $520b: $43
     db $fd                                        ; $520c: $fd
-    jp Jump_000_03fd                              ; $520d: $c3 $fd $03
+    jp Jump_000_03fd_Divide16ShiftStep                              ; $520d: $c3 $fd $03
 
 
     db $fd                                        ; $5210: $fd
@@ -7052,7 +7052,7 @@ jr_002_5dff:
     add [hl]                                      ; $5e52: $86
     cp $3c                                        ; $5e53: $fe $3c
     db $fc                                        ; $5e55: $fc
-    call nz, Call_000_01c4                        ; $5e56: $c4 $c4 $01
+    call nz, Call_000_01c4_ReenterMainLoop                        ; $5e56: $c4 $c4 $01
     ld bc, $0101                                  ; $5e59: $01 $01 $01
 
 jr_002_5e5c:

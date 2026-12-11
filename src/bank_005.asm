@@ -128,7 +128,7 @@ SECTION "ROM Bank $005", ROMX[$4000], BANK[$5]
 
     db $ec                                        ; $40b1: $ec
     cp e                                          ; $40b2: $bb
-    call c, Call_000_03bb                         ; $40b3: $dc $bb $03
+    call c, Call_000_03bb_SetAToBcd99                         ; $40b3: $dc $bb $03
     rst RST_38                                    ; $40b6: $ff
     add l                                         ; $40b7: $85
     adc l                                         ; $40b8: $8d
@@ -618,7 +618,7 @@ jr_005_42c0:
     xor b                                         ; $42d8: $a8
     rst RST_08                                    ; $42d9: $cf
     cp d                                          ; $42da: $ba
-    call Call_000_0388                            ; $42db: $cd $88 $03
+    call Call_000_0388_ClampBcTo9999OnCarry                            ; $42db: $cd $88 $03
     rst RST_38                                    ; $42de: $ff
     sbc h                                         ; $42df: $9c
     add b                                         ; $42e0: $80
@@ -1728,7 +1728,7 @@ jr_005_479f:
     xor b                                         ; $47b7: $a8
     rst RST_08                                    ; $47b8: $cf
     cp d                                          ; $47b9: $ba
-    call Call_000_0388                            ; $47ba: $cd $88 $03
+    call Call_000_0388_ClampBcTo9999OnCarry                            ; $47ba: $cd $88 $03
     rst RST_38                                    ; $47bd: $ff
     sbc h                                         ; $47be: $9c
     add b                                         ; $47bf: $80
@@ -3078,7 +3078,7 @@ jr_005_4cc0:
     xor b                                         ; $4d8e: $a8
     rst RST_08                                    ; $4d8f: $cf
     cp d                                          ; $4d90: $ba
-    call Call_000_0388                            ; $4d91: $cd $88 $03
+    call Call_000_0388_ClampBcTo9999OnCarry                            ; $4d91: $cd $88 $03
     rst RST_38                                    ; $4d94: $ff
     sbc h                                         ; $4d95: $9c
     add b                                         ; $4d96: $80
@@ -3791,7 +3791,7 @@ jr_005_4fb8:
     add e                                         ; $50ab: $83
     call $b983                                    ; $50ac: $cd $83 $b9
     rst RST_00                                    ; $50af: $c7
-    jp nz, Jump_000_26ff                          ; $50b0: $c2 $ff $26
+    jp nz, Jump_000_26ff_Advance32Loop                          ; $50b0: $c2 $ff $26
 
     rst RST_38                                    ; $50b3: $ff
     sbc h                                         ; $50b4: $9c
@@ -4312,7 +4312,7 @@ jr_005_4fb8:
     xor b                                         ; $52fa: $a8
     rst RST_08                                    ; $52fb: $cf
     cp d                                          ; $52fc: $ba
-    call Call_000_0388                            ; $52fd: $cd $88 $03
+    call Call_000_0388_ClampBcTo9999OnCarry                            ; $52fd: $cd $88 $03
     rst RST_38                                    ; $5300: $ff
     sbc h                                         ; $5301: $9c
     add b                                         ; $5302: $80
@@ -10889,7 +10889,7 @@ jr_005_6fed:
     ld b, $f8                                     ; $7004: $06 $f8
     ld b, [hl]                                    ; $7006: $46
     sub b                                         ; $7007: $90
-    call nz, Call_000_0420                        ; $7008: $c4 $20 $04
+    call nz, Call_000_0420_ReadWordAtHlToDE                        ; $7008: $c4 $20 $04
     db $e3                                        ; $700b: $e3
     ld d, b                                       ; $700c: $50
     ld [bc], a                                    ; $700d: $02

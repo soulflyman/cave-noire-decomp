@@ -6835,7 +6835,7 @@ jr_004_5e07:
     jp $e3a0                                      ; $5e4f: $c3 $a0 $e3
 
 
-    jp Jump_000_2537                              ; $5e52: $c3 $37 $25
+    jp Jump_000_2537_SetBit2AndWriteBAtOffset3                              ; $5e52: $c3 $37 $25
 
 
     sbc [hl]                                      ; $5e55: $9e
@@ -10902,7 +10902,7 @@ jr_004_6f9d:
     ld bc, $0202                                  ; $6fab: $01 $02 $02
     inc b                                         ; $6fae: $04
     inc b                                         ; $6faf: $04
-    jp nz, Jump_000_0405                          ; $6fb0: $c2 $05 $04
+    jp nz, Jump_000_0405_Divide16CompareStep                          ; $6fb0: $c2 $05 $04
 
     ld b, $04                                     ; $6fb3: $06 $04
     ld [bc], a                                    ; $6fb5: $02

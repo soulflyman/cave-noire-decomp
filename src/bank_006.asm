@@ -13588,7 +13588,7 @@ jr_006_79d1:
     add c                                         ; $7a0d: $81
     db $e3                                        ; $7a0e: $e3
     add d                                         ; $7a0f: $82
-    jp Jump_000_0702                              ; $7a10: $c3 $02 $07
+    jp Jump_000_0702_FillC500RangeWithCopy                              ; $7a10: $c3 $02 $07
 
 
     inc b                                         ; $7a13: $04

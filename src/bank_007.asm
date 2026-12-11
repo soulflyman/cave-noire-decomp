@@ -8210,7 +8210,7 @@ jr_007_67ea:
     ld l, b                                       ; $6828: $68
     db $e3                                        ; $6829: $e3
     and h                                         ; $682a: $a4
-    call nc, Call_000_34e4                        ; $682b: $d4 $e4 $34
+    call nc, Call_000_34e4_SetC125ToTargetSelectState                        ; $682b: $d4 $e4 $34
     ld d, h                                       ; $682e: $54
     db $eb                                        ; $682f: $eb
     dec b                                         ; $6830: $05
@@ -8975,7 +8975,7 @@ jr_007_6abd:
     ld bc, $33e2                                  ; $6bce: $01 $e2 $33
     sub h                                         ; $6bd1: $94
     and e                                         ; $6bd2: $a3
-    call nz, Call_000_23e3                        ; $6bd3: $c4 $e3 $23
+    call nz, Call_000_23e3_DecrementBAndSubtract16FromDe                        ; $6bd3: $c4 $e3 $23
     inc [hl]                                      ; $6bd6: $34
     ld d, e                                       ; $6bd7: $53
     ld [hl], h                                    ; $6bd8: $74

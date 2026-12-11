@@ -12070,7 +12070,7 @@ jr_003_7613:
     db $ec                                        ; $7689: $ec
     ld a, h                                       ; $768a: $7c
     db $f4                                        ; $768b: $f4
-    call nc, Call_000_34d4                        ; $768c: $d4 $d4 $34
+    call nc, Call_000_34d4_SetC125ToItemUsePopup                        ; $768c: $d4 $d4 $34
     or h                                          ; $768f: $b4
     ld h, b                                       ; $7690: $60
     ldh [$ffe0], a                                ; $7691: $e0 $e0
