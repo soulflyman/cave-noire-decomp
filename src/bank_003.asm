@@ -12133,7 +12133,7 @@ jr_003_76ad:
 
 jr_003_76cb:
     db $f4                                        ; $76cb: $f4
-    call nc, Call_000_2cdc                        ; $76cc: $d4 $dc $2c
+    call nc, Call_000_2cdc_CalcBgMapAddress                        ; $76cc: $d4 $dc $2c
     cp h                                          ; $76cf: $bc
     ld l, b                                       ; $76d0: $68
     ld hl, sp-$08                                 ; $76d1: $f8 $f8

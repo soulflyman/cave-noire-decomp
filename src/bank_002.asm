@@ -598,7 +598,7 @@ jr_002_4235:
     ld h, b                                       ; $427d: $60
     ld h, b                                       ; $427e: $60
     ldh [$ffe0], a                                ; $427f: $e0 $e0
-    call c, Call_000_27d8                         ; $4281: $dc $d8 $27
+    call c, Call_000_27d8_ScaleCBy32Plus9                         ; $4281: $dc $d8 $27
     dec h                                         ; $4284: $25
     add b                                         ; $4285: $80
     add e                                         ; $4286: $83
@@ -2635,7 +2635,7 @@ jr_002_4b6b:
     cp h                                          ; $4b8b: $bc
     db $ec                                        ; $4b8c: $ec
     cp h                                          ; $4b8d: $bc
-    jp nc, Jump_000_113e                          ; $4b8e: $d2 $3e $11
+    jp nc, Jump_000_113e_SwitchRomBank1AndReturn                          ; $4b8e: $d2 $3e $11
 
     rst RST_38                                    ; $4b91: $ff
     db $fd                                        ; $4b92: $fd
@@ -2694,7 +2694,7 @@ jr_002_4bab:
     cp h                                          ; $4bcb: $bc
     db $ec                                        ; $4bcc: $ec
     cp h                                          ; $4bcd: $bc
-    jp nc, Jump_000_113e                          ; $4bce: $d2 $3e $11
+    jp nc, Jump_000_113e_SwitchRomBank1AndReturn                          ; $4bce: $d2 $3e $11
 
     rst RST_38                                    ; $4bd1: $ff
     db $ed                                        ; $4bd2: $ed
@@ -3324,7 +3324,7 @@ Jump_002_4e67:
     cp $94                                        ; $4e85: $fe $94
     db $ec                                        ; $4e87: $ec
     inc [hl]                                      ; $4e88: $34
-    call z, Call_000_18ec                         ; $4e89: $cc $ec $18
+    call z, Call_000_18ec_WritePatternedBytes                         ; $4e89: $cc $ec $18
     ld c, b                                       ; $4e8c: $48
     cp b                                          ; $4e8d: $b8
     ld h, h                                       ; $4e8e: $64
@@ -4376,7 +4376,7 @@ jr_002_52e6:
     ccf                                           ; $52e8: $3f
     jr z, jr_002_52e6                             ; $52e9: $28 $fb
 
-    call z, Call_000_0cfb                         ; $52eb: $cc $fb $0c
+    call z, Call_000_0cfb_SetC100ToOne                         ; $52eb: $cc $fb $0c
     ei                                            ; $52ee: $fb
     ld c, $f3                                     ; $52ef: $0e $f3
     ld e, [hl]                                    ; $52f1: $5e
@@ -5772,7 +5772,7 @@ jr_002_5898:
     rst RST_08                                    ; $58c6: $cf
 
 jr_002_58c7:
-    call z, Call_000_131c                         ; $58c7: $cc $1c $13
+    call z, Call_000_131c_SwitchRomBankFromHL                         ; $58c7: $cc $1c $13
     ld l, $31                                     ; $58ca: $2e $31
     ld [hl], b                                    ; $58cc: $70
     ld l, a                                       ; $58cd: $6f
@@ -6122,7 +6122,7 @@ jr_002_5a23:
     nop                                           ; $5a5f: $00
     nop                                           ; $5a60: $00
     nop                                           ; $5a61: $00
-    call c, Call_000_1c37                         ; $5a62: $dc $37 $1c
+    call c, Call_000_1c37_ExecuteCommandStreamAndLoadWord                         ; $5a62: $dc $37 $1c
     rst RST_30                                    ; $5a65: $f7
     ld a, [hl]                                    ; $5a66: $7e
     or a                                          ; $5a67: $b7
@@ -6690,7 +6690,7 @@ jr_002_5c96:
     ld [$14f8], sp                                ; $5cd2: $08 $f8 $14
     db $ec                                        ; $5cd5: $ec
     inc h                                         ; $5cd6: $24
-    call c, Call_000_1fe7                         ; $5cd7: $dc $e7 $1f
+    call c, Call_000_1fe7_WriteTwoBytePairs                         ; $5cd7: $dc $e7 $1f
 
 jr_002_5cda:
     push hl                                       ; $5cda: $e5

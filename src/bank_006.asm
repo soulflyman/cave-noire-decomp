@@ -1570,7 +1570,7 @@ jr_006_4671:
     rst RST_38                                    ; $4671: $ff
     ld [$886c], sp                                ; $4672: $08 $6c $88
     call z, $ccec                                 ; $4675: $cc $ec $cc
-    call z, Call_000_1c1c                         ; $4678: $cc $1c $1c
+    call z, Call_000_1c1c_LoadWordAndSwitchRomBank1                         ; $4678: $cc $1c $1c
     jr jr_006_4695                                ; $467b: $18 $18
 
     ld [$8000], sp                                ; $467d: $08 $00 $80
@@ -1970,7 +1970,7 @@ jr_006_47d9:
 jr_006_482c:
     and $03                                       ; $482c: $e6 $03
     add $84                                       ; $482e: $c6 $84
-    jp Jump_000_03c3                              ; $4830: $c3 $c3 $03
+    jp Jump_000_03c3_BinToBcd                              ; $4830: $c3 $c3 $03
 
 
 jr_006_4833:

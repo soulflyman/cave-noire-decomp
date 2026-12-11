@@ -2419,7 +2419,7 @@ jr_004_4a6d:
 jr_004_4a89:
     ld h, d                                       ; $4a89: $62
     inc hl                                        ; $4a8a: $23
-    call Call_000_1e41                            ; $4a8b: $cd $41 $1e
+    call Call_000_1e41_ExecuteCommandStreamsAndLoadWord                            ; $4a8b: $cd $41 $1e
     ld bc, $0738                                  ; $4a8e: $01 $38 $07
     ld [hl], e                                    ; $4a91: $73
     rrca                                          ; $4a92: $0f
@@ -11454,7 +11454,7 @@ jr_004_7139:
     rlca                                          ; $720e: $07
     nop                                           ; $720f: $00
     add c                                         ; $7210: $81
-    call nz, Call_000_0503                        ; $7211: $c4 $03 $05
+    call nz, Call_000_0503_StoreByteIncE                        ; $7211: $c4 $03 $05
     sbc h                                         ; $7214: $9c
     rlca                                          ; $7215: $07
     dec b                                         ; $7216: $05
@@ -13451,7 +13451,7 @@ jr_004_7a42:
     inc bc                                        ; $7a85: $03
     inc a                                         ; $7a86: $3c
     inc a                                         ; $7a87: $3c
-    jp Jump_000_3fc0                              ; $7a88: $c3 $c0 $3f
+    jp Jump_000_3fc0_WriteTwo80IfDAtLeast10                              ; $7a88: $c3 $c0 $3f
 
 
     nop                                           ; $7a8b: $00

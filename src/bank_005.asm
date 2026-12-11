@@ -5365,7 +5365,7 @@ jr_005_5720:
     ld e, [hl]                                    ; $579a: $5e
     db $e3                                        ; $579b: $e3
     ld a, $f6                                     ; $579c: $3e $f6
-    call c, Call_000_2cfe                         ; $579e: $dc $fe $2c
+    call c, Call_000_2cfe_WriteDEAndCopyFourBytesWithFF                         ; $579e: $dc $fe $2c
     cp $34                                        ; $57a1: $fe $34
     db $fc                                        ; $57a3: $fc
     xor b                                         ; $57a4: $a8
@@ -11592,7 +11592,7 @@ jr_005_72f0:
     jr z, jr_005_7367                             ; $731d: $28 $48
 
     inc d                                         ; $731f: $14
-    jp z, Jump_000_0a14                           ; $7320: $ca $14 $0a
+    jp z, Jump_000_0a14_TrampolineTo0647                           ; $7320: $ca $14 $0a
 
     inc d                                         ; $7323: $14
     ld c, c                                       ; $7324: $49
@@ -12929,7 +12929,7 @@ jr_005_78bd:
     db $10                                        ; $78d7: $10
     jp z, Jump_005_6d00                           ; $78d8: $ca $00 $6d
 
-    jp c, Jump_000_0705                           ; $78db: $da $05 $07
+    jp c, Jump_000_0705_PackNibblesAndCall00D9IfC013Zero                           ; $78db: $da $05 $07
 
     ret nz                                        ; $78de: $c0
 

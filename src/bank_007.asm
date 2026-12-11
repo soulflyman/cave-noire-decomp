@@ -5171,7 +5171,7 @@ Jump_007_58e5:
     sub d                                         ; $5948: $92
     and d                                         ; $5949: $a2
     or d                                          ; $594a: $b2
-    jp nz, Jump_000_12e3                          ; $594b: $c2 $e3 $12
+    jp nz, Jump_000_12e3_JumpToSwitchRomBank1                          ; $594b: $c2 $e3 $12
 
     ld [hl+], a                                   ; $594e: $22
     ld [hl-], a                                   ; $594f: $32
@@ -5233,7 +5233,7 @@ Jump_007_58e5:
     sub d                                         ; $5991: $92
     and d                                         ; $5992: $a2
     or d                                          ; $5993: $b2
-    jp nz, Jump_000_12e3                          ; $5994: $c2 $e3 $12
+    jp nz, Jump_000_12e3_JumpToSwitchRomBank1                          ; $5994: $c2 $e3 $12
 
     ld [hl+], a                                   ; $5997: $22
     ld [hl-], a                                   ; $5998: $32
@@ -6853,7 +6853,7 @@ jr_007_6161:
     db $e3                                        ; $617d: $e3
     jp nc, Jump_007_6252                          ; $617e: $d2 $52 $62
 
-    call nc, Call_000_34ea                        ; $6181: $d4 $ea $34
+    call nc, Call_000_34ea_StoreAToC033C034AndCall2F                        ; $6181: $d4 $ea $34
     and d                                         ; $6184: $a2
     jp nc, $e4a2                                  ; $6185: $d2 $a2 $e4
 
@@ -8916,7 +8916,7 @@ jr_007_6abd:
     ld b, d                                       ; $6b8a: $42
     ld d, h                                       ; $6b8b: $54
     ldh [c], a                                    ; $6b8c: $e2
-    call nz, Call_000_24a4                        ; $6b8d: $c4 $a4 $24
+    call nz, Call_000_24a4_StoreIncAAndE                        ; $6b8d: $c4 $a4 $24
     inc [hl]                                      ; $6b90: $34
     ld [hl], d                                    ; $6b91: $72
     add d                                         ; $6b92: $82
@@ -9994,7 +9994,7 @@ Call_007_7077:
     jp nc, $82e3                                  ; $70df: $d2 $e3 $82
 
     add d                                         ; $70e2: $82
-    jp nc, Jump_000_0fef                          ; $70e3: $d2 $ef $0f
+    jp nc, Jump_000_0fef_StoreAToHLThenDisableCartRam                          ; $70e3: $d2 $ef $0f
 
     ldh [c], a                                    ; $70e6: $e2
     ld [de], a                                    ; $70e7: $12
