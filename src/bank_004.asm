@@ -2100,7 +2100,7 @@ jr_004_491a:
     di                                            ; $4931: $f3
     db $e3                                        ; $4932: $e3
     db $e3                                        ; $4933: $e3
-    jp Jump_000_0004                              ; $4934: $c3 $04 $00
+    jp Jump_000_0004_StoreAAtHlMinus1ThenFollow                              ; $4934: $c3 $04 $00
 
 
     add b                                         ; $4937: $80
@@ -8408,7 +8408,7 @@ jr_004_64b2:
     jr c, jr_004_6463                             ; $64d0: $38 $91
 
     sbc [hl]                                      ; $64d2: $9e
-    call z, Call_000_1f4f                         ; $64d3: $cc $4f $1f
+    call z, Call_000_1f4f_RetNzOrContinueLoop                         ; $64d3: $cc $4f $1f
     cp $83                                        ; $64d6: $fe $83
     cp $63                                        ; $64d8: $fe $63
     ld a, [hl]                                    ; $64da: $7e

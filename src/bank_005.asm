@@ -9513,7 +9513,7 @@ jr_005_69b7:
     ldh a, [$ff80]                                ; $69e2: $f0 $80
     ldh a, [rP1]                                  ; $69e4: $f0 $00
     add sp, $00                                   ; $69e6: $e8 $00
-    call nz, Call_000_001b                        ; $69e8: $c4 $1b $00
+    call nz, Call_000_001b_StoreEAndPropagateBorrowToD                        ; $69e8: $c4 $1b $00
 
 jr_005_69eb:
     and l                                         ; $69eb: $a5
@@ -12326,7 +12326,7 @@ jr_005_7636:
     ld b, b                                       ; $7637: $40
     ld b, b                                       ; $7638: $40
     db $10                                        ; $7639: $10
-    jp nc, Jump_000_0a20                          ; $763a: $d2 $20 $0a
+    jp nc, Jump_000_0a20_TrampolineTo06b2                          ; $763a: $d2 $20 $0a
 
     jr nc, @+$04                                  ; $763d: $30 $02
 
@@ -12453,7 +12453,7 @@ jr_005_768c:
 
 jr_005_76ca:
     nop                                           ; $76ca: $00
-    jp Jump_000_0024                              ; $76cb: $c3 $24 $00
+    jp Jump_000_0024_ReturnOrDecrementBOnBorrow                              ; $76cb: $c3 $24 $00
 
 
     pop bc                                        ; $76ce: $c1

@@ -168,7 +168,7 @@ jr_002_405d:
     ld [de], a                                    ; $40a7: $12
     sub d                                         ; $40a8: $92
     ld [de], a                                    ; $40a9: $12
-    jp nc, Jump_000_0004                          ; $40aa: $d2 $04 $00
+    jp nc, Jump_000_0004_StoreAAtHlMinus1ThenFollow                          ; $40aa: $d2 $04 $00
 
     add d                                         ; $40ad: $82
     rst RST_38                                    ; $40ae: $ff
@@ -904,7 +904,7 @@ jr_002_4395:
     rst RST_38                                    ; $43d7: $ff
     rst RST_30                                    ; $43d8: $f7
     ld hl, sp+$4d                                 ; $43d9: $f8 $4d
-    call Call_000_05cd                            ; $43db: $cd $cd $05
+    call Call_000_05cd_SetC02eToOneThenCheckC02dVsE                            ; $43db: $cd $cd $05
     ld c, l                                       ; $43de: $4d
     add h                                         ; $43df: $84
     rst RST_08                                    ; $43e0: $cf
@@ -6037,7 +6037,7 @@ jr_002_59d9:
     rra                                           ; $59fd: $1f
     rrca                                          ; $59fe: $0f
     rst RST_38                                    ; $59ff: $ff
-    call z, Call_000_003f                         ; $5a00: $cc $3f $00
+    call z, Call_000_003f_SbcDThenJumpToVBlankHandler                         ; $5a00: $cc $3f $00
     nop                                           ; $5a03: $00
     inc e                                         ; $5a04: $1c
     inc e                                         ; $5a05: $1c
@@ -11573,7 +11573,7 @@ jr_002_7306:
     rrca                                          ; $7314: $0f
     nop                                           ; $7315: $00
     add c                                         ; $7316: $81
-    jp Jump_000_0005                              ; $7317: $c3 $05 $00
+    jp Jump_000_0005_StoreAAtHlThenFollow                              ; $7317: $c3 $05 $00
 
 
 jr_002_731a:

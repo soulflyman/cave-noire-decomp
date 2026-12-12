@@ -10402,7 +10402,7 @@ Call_001_78d7_DispatchByD400ViaRstJumpTable:
     ld a, h                                       ; $7907: $7c
     sub a                                         ; $7908: $97
     ld a, a                                       ; $7909: $7f
-    call z, Call_000_077b                         ; $790a: $cc $7b $07
+    call z, Call_000_077b_TrampolineToIncrementC009                         ; $790a: $cc $7b $07
     ld a, [hl]                                    ; $790d: $7e
     cp d                                          ; $790e: $ba
     ld a, a                                       ; $790f: $7f

@@ -59,10 +59,10 @@ RST_00::
     cpl                                           ; $0003: $2f
 
 Call_000_0004:
-Jump_000_0004:
+Jump_000_0004_StoreAAtHlMinus1ThenFollow:
     dec l                                         ; $0004: $2d
 
-Jump_000_0005:
+Jump_000_0005_StoreAAtHlThenFollow:
     ld [hl+], a                                   ; $0005: $22
     nop                                           ; $0006: $00
     dec l                                         ; $0007: $2d
@@ -97,7 +97,7 @@ RST_18::
     inc a                                         ; $0019: $3c
     add e                                         ; $001a: $83
 
-Call_000_001b:
+Call_000_001b_StoreEAndPropagateBorrowToD:
     ld e, a                                       ; $001b: $5f
     ret c                                         ; $001c: $d8
 
@@ -113,7 +113,7 @@ RST_20::
     add c                                         ; $0022: $81
     ld c, a                                       ; $0023: $4f
 
-Jump_000_0024:
+Jump_000_0024_ReturnOrDecrementBOnBorrow:
     ret c                                         ; $0024: $d8
 
     dec b                                         ; $0025: $05
@@ -159,7 +159,7 @@ RST_38::
 
     cp $20                                        ; $003d: $fe $20
 
-Call_000_003f:
+Call_000_003f_SbcDThenJumpToVBlankHandler:
     sbc d                                         ; $003f: $9a
 
 VBlankInterrupt::
@@ -1418,7 +1418,7 @@ Call_000_05c6_CompareC02eWithD:
     ccf                                           ; $05ca: $3f
     jr nc, jr_000_05d2                            ; $05cb: $30 $05
 
-Call_000_05cd:
+Call_000_05cd_SetC02eToOneThenCheckC02dVsE:
     ld a, $01                                     ; $05cd: $3e $01
     ld [$c02e], a                                 ; $05cf: $ea $2e $c0
 
@@ -1699,7 +1699,7 @@ jr_000_0753:
 
     call Call_000_0f0e_ClearC127AndFillC138With3A                            ; $0778: $cd $0e $0f
 
-Call_000_077b:
+Call_000_077b_TrampolineToIncrementC009:
     jp Jump_000_0647_IncrementC009                              ; $077b: $c3 $47 $06
 
 
@@ -2107,7 +2107,7 @@ Jump_000_0a14_TrampolineTo0647:
     xor a                                         ; $0a1c: $af
     ld [$c013], a                                 ; $0a1d: $ea $13 $c0
 
-Jump_000_0a20:
+Jump_000_0a20_TrampolineTo06b2:
     jp Jump_000_06b2_ClearA                              ; $0a20: $c3 $b2 $06
 
 
@@ -5713,7 +5713,7 @@ jr_000_1f39:
 
     call Call_000_203e_DecrementPointerAndTestZero                            ; $1f4c: $cd $3e $20
 
-Call_000_1f4f:
+Call_000_1f4f_RetNzOrContinueLoop:
     ret nz                                        ; $1f4f: $c0
 
     jr jr_000_1f39                                ; $1f50: $18 $e7
@@ -7256,7 +7256,7 @@ Call_000_2776_ProcessMonsterPlacementSlot:
     ld [$c209], a                                 ; $2784: $ea $09 $c2
     push hl                                       ; $2787: $e5
     bit 0, [hl]                                   ; $2788: $cb $46
-    call nz, Call_000_27a6                        ; $278a: $c4 $a6 $27
+    call nz, Call_000_27a6_ReadOffset6AndWaitForValue9                        ; $278a: $c4 $a6 $27
     pop hl                                        ; $278d: $e1
     push hl                                       ; $278e: $e5
     bit 1, [hl]                                   ; $278f: $cb $4e
@@ -7264,7 +7264,7 @@ Call_000_2776_ProcessMonsterPlacementSlot:
     pop hl                                        ; $2794: $e1
     push hl                                       ; $2795: $e5
     bit 2, [hl]                                   ; $2796: $cb $56
-    call nz, Call_000_27b9                        ; $2798: $c4 $b9 $27
+    call nz, Call_000_27b9_ReadOffset8AndLoopWhileFlagSet                        ; $2798: $c4 $b9 $27
     pop hl                                        ; $279b: $e1
     bit 3, [hl]                                   ; $279c: $cb $5e
     call nz, Call_000_27e8_ProcessRecordByOffset9                        ; $279e: $c4 $e8 $27
@@ -7273,7 +7273,7 @@ Call_000_2776_ProcessMonsterPlacementSlot:
     ret                                           ; $27a5: $c9
 
 
-Call_000_27a6:
+Call_000_27a6_ReadOffset6AndWaitForValue9:
     ld a, $06                                     ; $27a6: $3e $06
     rst RST_28                                    ; $27a8: $ef
     ld c, [hl]                                    ; $27a9: $4e
@@ -7286,7 +7286,7 @@ Call_000_27a6:
     ret                                           ; $27b8: $c9
 
 
-Call_000_27b9:
+Call_000_27b9_ReadOffset8AndLoopWhileFlagSet:
     ld a, $08                                     ; $27b9: $3e $08
     rst RST_28                                    ; $27bb: $ef
     ld c, [hl]                                    ; $27bc: $4e

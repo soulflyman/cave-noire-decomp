@@ -6172,7 +6172,7 @@ jr_006_5a10:
     di                                            ; $5a22: $f3
     db $e3                                        ; $5a23: $e3
     db $e3                                        ; $5a24: $e3
-    jp Jump_000_0004                              ; $5a25: $c3 $04 $00
+    jp Jump_000_0004_StoreAAtHlMinus1ThenFollow                              ; $5a25: $c3 $04 $00
 
 
     add [hl]                                      ; $5a28: $86
